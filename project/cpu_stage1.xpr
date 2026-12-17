@@ -243,6 +243,21 @@
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
+      <File Path="$PPRDIR/../sim/rom_a_check.vh">
+        <FileInfo>
+          <Attr Name="UsedIn" Val="simulation"/>
+        </FileInfo>
+      </File>
+      <File Path="$PPRDIR/../sim/rom_a_joint.vh">
+        <FileInfo>
+          <Attr Name="UsedIn" Val="simulation"/>
+        </FileInfo>
+      </File>
+      <File Path="$PPRDIR/../sim/rom_a_offline.vh">
+        <FileInfo>
+          <Attr Name="UsedIn" Val="simulation"/>
+        </FileInfo>
+      </File>
       <File Path="$PPRDIR/../sim/program_labels.vh">
         <FileInfo>
           <Attr Name="UsedIn" Val="simulation"/>
@@ -269,6 +284,11 @@
         </FileInfo>
       </File>
       <File Path="$PPRDIR/../sim/a/tb_a_offline.v">
+        <FileInfo>
+          <Attr Name="UsedIn" Val="simulation"/>
+        </FileInfo>
+      </File>
+      <File Path="$PPRDIR/../sim/tb_pipeline_link.v">
         <FileInfo>
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
@@ -379,7 +399,7 @@
       <Config>
         <Option Name="VerilogDir" Val="$PPRDIR/../sim"/>
         <Option Name="DesignMode" Val="RTL"/>
-        <Option Name="TopModule" Val="tb_demo"/>
+        <Option Name="TopModule" Val="tb_pipeline_link"/>
         <Option Name="TopLib" Val="xil_defaultlib"/>
         <Option Name="TransportPathDelay" Val="0"/>
         <Option Name="TransportIntDelay" Val="0"/>

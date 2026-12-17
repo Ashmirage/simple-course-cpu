@@ -22,7 +22,8 @@ module tb_a_pipeline;
             default: inst = 32'hffffffff;
         endcase
     end
-    cpu_core dut (
+    // 本用例按 EX 纠错计数，固定关闭提前改向。
+    cpu_core #(.EARLY_JUMP(0)) dut (
         .clk(clk), .reset(reset), .enable(enable), .fault(fault),
         .imem_addr(pc), .imem_rdata(inst), .imem_error(1'b0),
         .dmem_en(en), .dmem_addr(addr), .dmem_wstrb(strb), .dmem_wdata(wd),

@@ -13,7 +13,7 @@ add_files -fileset sim_1 [glob [file join $root sim a *.v]]
 add_files -fileset sim_1 [glob [file join $root sim b *.v]]
 set_property include_dirs [list [file join $root rtl] [file join $root sim]] [get_filesets sim_1]
 set_property top ego1_top [get_filesets sources_1]
-set_property top tb_cpu_twelve [get_filesets sim_1]
+set_property top tb_pipeline_link [get_filesets sim_1]
 set_property xsim.simulate.runtime 25us [get_filesets sim_1]
 launch_simulation
 close_sim

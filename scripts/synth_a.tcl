@@ -4,6 +4,7 @@ foreach cfg {0000 1000 0100} {
     create_project -in_memory -part xc7a35tcsg324-1
     set_property include_dirs [list $root] [current_fileset]
     read_verilog [glob $root/a/*.v]
+    read_verilog [glob $root/b/*.v]
     foreach src {cpu_core regfile pc_reg decoder alu32} {read_verilog $root/$src.v}
     set f [string index $cfg 0]
     set d [string index $cfg 1]
