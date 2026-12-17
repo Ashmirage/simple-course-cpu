@@ -1,9 +1,10 @@
 `timescale 1ns / 1ps
 `include "cpu_defs.vh"
 
-// EGO1 板级入口。指令 ROM、单周期核心和数据存储器通过两组独立总线连接。
+// EGO1 板级入口。指令 ROM、五级流水线核心和数据存储器通过两组独立总线连接。
 module ego1_top #(
     parameter FILTER_CYCLES = 250000,
+    parameter FWD_EN = 1, DIV_FAST = 1, PRED_BACK = 1, EARLY_JUMP = 1,
     parameter TICK_CYCLES   = 50000000
 ) (
     input  wire       clk,
@@ -93,11 +94,12 @@ module ego1_top #(
     wire [31:0] right_value;
     wire demo_mode;
 
+    wire visible = !fault && (test_status == 1 || test_status[31]);
     sevenseg_display display_driver (
         .clk    (cpu_clk),
         .reset  (system_reset),
-        .visible(test_status == 1 && !fault),
-        .value  (display_value),
+        .visible(visible),
+        .value  (test_status[31] ? 32'd0 : display_value),
         .seg    (seg),
         .digit  (digit[3:0])
     );
@@ -105,8 +107,8 @@ module ego1_top #(
     sevenseg_display right_driver (
         .clk    (cpu_clk),
         .reset  (system_reset),
-        .visible(test_status == 1 && !fault && !demo_mode),
-        .value  (right_value),
+        .visible(visible),
+        .value  (test_status[31] ? {26'b0,test_status[5:0]} : right_value),
         .seg    (seg_right),
         .digit  (digit[7:4])
     );
@@ -116,7 +118,7 @@ module ego1_top #(
         .inst(inst)
     );
 
-    cpu_core cpu (
+    cpu_core #(.FWD_EN(FWD_EN), .DIV_FAST(DIV_FAST), .PRED_BACK(PRED_BACK), .EARLY_JUMP(EARLY_JUMP)) cpu (
         .clk       (cpu_clk),
         .reset     (system_reset),
         .enable    (enable),
@@ -153,10 +155,7 @@ module ego1_top #(
     );
 
     // LED7 表示核心故障，LED6 表示自测失败，LED0 表示自测通过。
-    assign led = {
-        fault,
-        test_status[31],
-        (test_status[31] ? result[4:0] : {4'b0, demo_mode}),
-        test_status == 32'd1
-    };
+    assign led = fault ? 8'h80 :
+                 test_status[31] ? {2'b01,test_status[5:0]} :
+                 test_status == 1 ? {6'b0,demo_mode,1'b1} : 8'b0;
 endmodule

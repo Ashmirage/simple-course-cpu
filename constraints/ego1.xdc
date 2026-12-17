@@ -1,7 +1,7 @@
 # 100 MHz 时钟
 set_property PACKAGE_PIN P17 [get_ports clk]
 set_property IOSTANDARD LVCMOS33 [get_ports clk]
-create_clock -name sys_clk -period 10.000 [get_ports clk]
+# 时钟 IP clk_wiz_0 已约束输入周期为 10 ns，此处只设置引脚和电平标准。
 
 # 复位按键
 set_property PACKAGE_PIN P15 [get_ports reset_n]
