@@ -1,6 +1,6 @@
 `timescale 1ns / 1ps
 
-// è¯‘ç å™¨æ¨¡å—
+// ÒëÂëÆ÷Ä£¿é
 
 `include "cpu_defs.vh"
 
@@ -30,9 +30,19 @@ module decoder (
     output reg [31:0] br_offset
 );
 
+    wire a_hit, a_long, a_we, a_use1, a_use2, a_use_imm;
+    wire [4:0] a_rd, a_rs1, a_rs2;
+    wire [3:0] a_op;
+    wire [31:0] a_imm;
+    a_decode u_a_decode (
+        .inst(inst), .hit(a_hit), .long_op(a_long), .we(a_we), .rd(a_rd),
+        .use1(a_use1), .use2(a_use2), .rs1(a_rs1), .rs2(a_rs2),
+        .op(a_op), .use_imm(a_use_imm), .imm(a_imm)
+    );
+
     always @(*) begin
 
-        // å…ˆç»™æ‰€æœ‰è¾“å‡ºé»˜è®¤å€¼ã€‚æœªè¯†åˆ«çš„æŒ‡ä»¤ä¿æŒæ— æ•ˆï¼Œé¿å…ç»„åˆé€»è¾‘äº§ç”Ÿé”å­˜å™¨ã€‚
+        // ÏÈ¸øËùÓĞÊä³öÄ¬ÈÏÖµ¡£Î´Ê¶±ğµÄÖ¸Áî±£³ÖÎŞĞ§£¬±ÜÃâ×éºÏÂß¼­²úÉúËø´æÆ÷¡£
         valid = 1'b0;
 
         raddr1 = 5'd0;
@@ -55,36 +65,23 @@ module decoder (
         br_type = `BR_NONE;
         br_offset = 32'd0;
 
-        // ç®—æœ¯å’Œé€»è¾‘æŒ‡ä»¤å…±ç”¨ rj å’Œ rdã€‚å¯„å­˜å™¨å‹å†è¯» rkï¼Œç«‹å³æ•°å‹åªè¯» rjã€‚
-        if (inst[31:15] == 17'h20 || inst[31:15] == 17'h22 || inst[31:15] == 17'h29 ||
-            inst[31:15] == 17'h2a || inst[31:15] == 17'h2b || inst[31:22] == 10'h00a) begin
-            valid = 1;
-            raddr1 = inst[9:5];
-            src1_used = 1;
-            waddr = inst[4:0];
-            reg_we = 1;
-
-            // addi.w å°† 12 ä½ç«‹å³æ•°çš„ç¬¦å·ä½å¤åˆ¶åˆ°é«˜ 20 ä½ã€‚
-            if (inst[31:22] == 10'h00a) begin
-                use_imm = 1;
-                imm = {{20{inst[21]}}, inst[21:10]};
-            end else begin
-                raddr2 = inst[14:10];
-                src2_used = 1;
-            end
-
-            // æŠŠæŒ‡ä»¤æ“ä½œç è½¬æ¢æˆå†…éƒ¨æ§åˆ¶ç ã€‚ä¾‹å¦‚ sub.w çš„ 17'h22 å¯¹åº” ALU_SUBã€‚
-            case (inst[31:15])
-                17'h22:  alu_op = `ALU_SUB;
-                17'h29:  alu_op = `ALU_AND;
-                17'h2a:  alu_op = `ALU_OR;
-                17'h2b:  alu_op = `ALU_XOR;
-                default: alu_op = `ALU_ADD;
-            endcase
+        // A ×é¶ÀÁ¢ÒëÂë¡£ÆäÓàÖ¸ÁîÔİÓÉ¾É·Ã´æ¡¢·ÖÖ§ºÍ¸ßÎ»Á¢¼´ÊıÂß¼­´¦Àí¡£
+        if (a_hit) begin
+            // Á½ÖÖ³¤²Ù×÷¶¼½øÈë¶àÖÜÆÚµ¥Ôª£¬¾ßÌå¸ßµÍ×Ö»òÉÌÓàÓÉ»úÆ÷Âë¾ö¶¨¡£
+            valid = (!a_long || a_op == `ALU_MUL || a_op == `ALU_DIV);
+            reg_we = a_we && valid;
+            waddr = a_rd;
+            raddr1 = a_rs1;
+            raddr2 = a_rs2;
+            src1_used = a_use1;
+            src2_used = a_use2;
+            alu_op = a_op;
+            use_imm = a_use_imm;
+            imm = a_imm;
         end else if (inst[31:26] == 6'b010100) begin
             valid = 1;
 
-            // b çš„åç§»é‡åˆ†æˆä¸¤æ®µå­˜æ”¾ï¼Œæ‹¼æ¥å¹¶å·¦ç§»ä¸¤ä½å¾—åˆ°å­—èŠ‚åç§»ã€‚
+            // b µÄÆ«ÒÆÁ¿·Ö³ÉÁ½¶Î´æ·Å£¬Æ´½Ó²¢×óÒÆÁ½Î»µÃµ½×Ö½ÚÆ«ÒÆ¡£
             br_type = `BR_B;
             br_offset = {{4{inst[9]}}, inst[9:0], inst[25:10], 2'b00};
         end else if (inst[31:26] == 6'b010110 || inst[31:26] == 6'b010111) begin
@@ -94,7 +91,7 @@ module decoder (
             src1_used = 1;
             src2_used = 1;
 
-            // beq å’Œ bne è¯»å– rjã€rd ä¸¤ä¸ªå¯„å­˜å™¨è¿›è¡Œæ¯”è¾ƒã€‚
+            // beq ºÍ bne ¶ÁÈ¡ rj¡¢rd Á½¸ö¼Ä´æÆ÷½øĞĞ±È½Ï¡£
             br_type = (inst[31:26] == 6'b010110) ? `BR_BEQ : `BR_BNE;
             br_offset = {{14{inst[25]}}, inst[25:10], 2'b00};
         end else if (inst[31:25] == 7'b0001010) begin
@@ -103,14 +100,14 @@ module decoder (
             waddr = inst[4:0];
             reg_we = 1'b1;
 
-            // lu12i.w æŠŠç«‹å³æ•°æ”¾åœ¨é«˜ 20 ä½ï¼Œä½ 12 ä½è¡¥é›¶ã€‚
+            // lu12i.w °ÑÁ¢¼´Êı·ÅÔÚ¸ß 20 Î»£¬µÍ 12 Î»²¹Áã¡£
             alu_op = `ALU_PASS_B;
             use_imm = 1'b1;
             imm = {inst[24:5], 12'b0};
 
             wb_sel = `WB_ALU;
         end else if (inst[31:22] == 10'b0010100110) begin
-            // st.w ç”¨ rj ç®—åœ°å€ï¼Œrd æ˜¯è¦å†™å…¥å†…å­˜çš„æ•°æ®æ¥æºã€‚
+            // st.w ÓÃ rj ËãµØÖ·£¬rd ÊÇÒªĞ´ÈëÄÚ´æµÄÊı¾İÀ´Ô´¡£
             valid = 1'b1;
 
             raddr1 = inst[9:5];
@@ -130,7 +127,7 @@ module decoder (
             mem_en = 1'b1;
             mem_we = 1'b1;
         end else if (inst[31:22] == 10'b0010100010) begin
-            // ld.w ç”¨ rj åŠ æœ‰ç¬¦å·åç§»é‡ç®—åœ°å€ï¼Œè¯»å›çš„æ•°æ®å†™å…¥ rdã€‚
+            // ld.w ÓÃ rj ¼ÓÓĞ·ûºÅÆ«ÒÆÁ¿ËãµØÖ·£¬¶Á»ØµÄÊı¾İĞ´Èë rd¡£
             valid = 1'b1;
 
             raddr1 = inst[9:5];

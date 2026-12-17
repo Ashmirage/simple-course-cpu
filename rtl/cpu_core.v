@@ -1,23 +1,29 @@
 `timescale 1ns / 1ps
 `include "cpu_defs.vh"
 
-// å•å‘¨æœŸæ ¸å¿ƒã€‚æ²¿ç€ PCã€è¯‘ç ã€è¯»å¯„å­˜å™¨ã€è¿ç®—ã€å†™å›çš„é¡ºåºè¿½è¸ªä¸€æ¡æŒ‡ä»¤ã€‚
-module cpu_core (
+// Îå¼¶Á÷Ë®Ïß¡£È¡Ö¸¿´ imem_addr£¬Êµ¼ÊÌá½»¿´ debug_pc¡£
+module cpu_core #(
+    parameter integer FWD_EN = 1,
+    parameter integer DIV_FAST = 1,
+    // ÒÔÏÂÁ½ÏîÁô¸ø B µÄ·ÖÖ§Ä£¿é¡£
+    parameter integer PRED_BACK = 1,
+    parameter integer EARLY_JUMP = 1
+) (
     input  wire        clk, reset, enable,
 
-    // å–æŒ‡æ¥å£ï¼šPC é€å¾€ ROMï¼Œæœºå™¨ç ä» imem_rdata è¿”å›ã€‚
+    // È¡Ö¸½Ó¿Ú£ºPC ËÍÍù ROM£¬»úÆ÷Âë´Ó imem_rdata ·µ»Ø¡£
     output wire [31:0] imem_addr,
     input  wire [31:0] imem_rdata,
     input  wire        imem_error,
 
-    // æ•°æ®æ¥å£ï¼šå†™é€‰é€šçš„æ¯ä¸€ä½å¯¹åº”ä¸€ä¸ªå­—èŠ‚ã€‚
+    // Êı¾İ½Ó¿Ú£ºĞ´Ñ¡Í¨µÄÃ¿Ò»Î»¶ÔÓ¦Ò»¸ö×Ö½Ú¡£
     output wire        dmem_en,
     output wire [ 3:0] dmem_wstrb,
     output wire [31:0] dmem_addr, dmem_wdata,
     input  wire [31:0] dmem_rdata,
     input  wire        dmem_error,
 
-    // æ•…éšœä¸è°ƒè¯•æ¥å£ï¼Œå¯åœ¨ä»¿çœŸä¸­æŒ‰æäº¤æ²¿è¿½è¸ªæŒ‡ä»¤ã€‚
+    // ¹ÊÕÏÓëµ÷ÊÔ½Ó¿Ú£¬¿ÉÔÚ·ÂÕæÖĞ°´Ìá½»ÑØ×·×ÙÖ¸Áî¡£
     output reg         fault,
     output wire        debug_commit,
     output wire [31:0] debug_pc, debug_inst,
@@ -26,97 +32,188 @@ module cpu_core (
     output wire [31:0] debug_wdata
 );
 
-    // è¯‘ç æ§åˆ¶ä¿¡å·ã€å¯„å­˜å™¨ç¼–å·å’Œæ•°æ®é€šè·¯ã€‚
-    wire valid, reg_we, use_imm, mem_en, mem_we;
+    // Ã¿ÌõÖ¸ÁîµÄ PC¡¢»úÆ÷ÂëºÍÓĞĞ§Î»ËæÊı¾İÍ¬ĞĞ¡£valid=0 ±íÊ¾ÆøÅİ¡£
+    wire run = enable && !reset && !fault;
+    wire [31:0] if_pc;
+    reg id_valid, ex_valid, mem_valid, wb_valid;
+    reg [31:0] id_pc, ex_pc, mem_pc, wb_pc;
+    reg [31:0] id_inst, ex_inst, mem_inst, wb_inst;
+    reg id_fetch_err, ex_bad, mem_bad;
+
+    // ID£ºA ×éÓëÔ­ÓĞ B ×éÖ¸Áî¹²ÓÃÒëÂëÈë¿Ú£¬Ô´Ê¹ÓÃ±êÖ¾±ÜÃâ°ÑÁ¢¼´Êı×Ö¶Îµ±×÷¼Ä´æÆ÷¡£
+    wire legal, reg_we, use_imm, mem_en, mem_we, used1, used2;
     wire [4:0] raddr1, raddr2, waddr;
     wire [3:0] alu_op;
     wire [1:0] wb_sel;
     wire [2:0] br_type;
-    wire [31:0] imm, br_offset, rdata1, rdata2, alu_result, pc;
-
-    // åªæœ‰è¿è¡Œä¸­ä¸”æ— é”™è¯¯çš„æŒ‡ä»¤æ‰èƒ½æäº¤ã€‚å­˜å‚¨å’Œåˆ†æ”¯ä¹Ÿä¼šæäº¤ã€‚
-    wire running = enable && !reset && !fault;
-    wire bad = imem_error || !valid || (mem_en && dmem_error);
-    wire commit = running && !bad;
-
-    // æ— æ¡ä»¶è·³è½¬ç›´æ¥å–ç›®æ ‡åœ°å€ï¼Œæ¡ä»¶åˆ†æ”¯æ¯”è¾ƒä¸¤ä¸ªè¯»å£çš„å€¼ã€‚
-    wire taken = (br_type == `BR_B) ||
-                 ((br_type == `BR_BEQ) && (rdata1 == rdata2)) ||
-                 ((br_type == `BR_BNE) && (rdata1 != rdata2));
-    wire [31:0] next_pc = taken ? pc + br_offset : pc + 32'd4;
-
-    // åŠ è½½å†™å›å†…å­˜æ•°æ®ï¼Œæ™®é€šè¿ç®—å†™å› ALU ç»“æœï¼ŒPC+4 ç•™ç»™é“¾æ¥æŒ‡ä»¤ã€‚
-    wire [31:0] wb_data = (wb_sel == `WB_MEM) ? dmem_rdata :
-                          (wb_sel == `WB_PC4) ? pc + 32'd4 :
-                                                alu_result;
-
-    // æ•…éšœåœ¨ä¸Šå‡æ²¿é”å­˜ï¼Œå¤ä½åæ‰èƒ½æ¢å¤æ‰§è¡Œã€‚
-    always @(posedge clk)
-        if (reset) fault <= 0;
-        else if (running && bad) fault <= 1;
-
-    // æäº¤æ—¶æ›´æ–° PCã€‚æš‚åœæˆ–å‡ºé”™æ—¶ä¿æŒå½“å‰æŒ‡ä»¤åœ°å€ã€‚
-    pc_reg u_pc (
-        .clk    (clk),
-        .reset  (reset),
-        .enable (commit),
-        .next_pc(next_pc),
-        .pc     (pc)
-    );
-
-    // æºä½¿ç”¨æ ‡å¿—ç•™ç»™æµæ°´çº¿å†’é™©æ£€æµ‹ï¼Œå•å‘¨æœŸç‰ˆæœ¬æš‚æ—¶ç©ºæ¥ã€‚
+    wire [31:0] imm, br_offset, rdata1, rdata2;
     decoder u_decoder (
-        .inst     (imem_rdata),
-        .valid    (valid),
-        .raddr1   (raddr1),
-        .raddr2   (raddr2),
-        .src1_used(),
-        .src2_used(),
-        .waddr    (waddr),
-        .reg_we   (reg_we),
-        .alu_op   (alu_op),
-        .use_imm  (use_imm),
-        .imm      (imm),
-        .mem_en   (mem_en),
-        .mem_we   (mem_we),
-        .wb_sel   (wb_sel),
-        .br_type  (br_type),
-        .br_offset(br_offset)
+        .inst(id_inst), .valid(legal), .reg_we(reg_we), .waddr(waddr),
+        .raddr1(raddr1), .raddr2(raddr2), .src1_used(used1), .src2_used(used2),
+        .alu_op(alu_op), .use_imm(use_imm), .imm(imm), .wb_sel(wb_sel),
+        .mem_en(mem_en), .mem_we(mem_we), .br_type(br_type), .br_offset(br_offset)
     );
 
-    // åŒå£ç»„åˆè¯»ï¼Œä¸Šå‡æ²¿å†™ã€‚reg_we è¡¨ç¤ºå†™æ„å›¾ï¼Œcommit å†³å®šæœ¬æ‹èƒ½å¦å†™å…¥ã€‚
+    reg [4:0] ex_src1, ex_src2, ex_rd, mem_rd, wb_rd;
+    reg [31:0] ex_a, ex_b, ex_imm, ex_offset, mem_result, mem_store, wb_data;
+    reg [3:0] ex_op;
+    reg [2:0] ex_branch;
+    reg ex_use_imm, ex_we, mem_reg_we, wb_we;
+    reg ex_access, ex_store, mem_access, mem_write;
+    reg [1:0] ex_sel, mem_sel;
+
+    // WB£ºĞ´¿ÚºÍµ÷ÊÔ¿ÚÊ¹ÓÃÍ¬Ò»ÌõÖ¸Áî¡£¼´Ê¹µ±ÅÄ MEM ³ö´í£¬ÀÏ WB ÈÔÈ»Íê³É¡£
+    assign debug_commit = run && wb_valid;
+    assign debug_pc     = debug_commit ? wb_pc : 0;
+    assign debug_inst   = debug_commit ? wb_inst : 0;
+    assign debug_wen    = debug_commit && wb_we && wb_rd != 0;
+    assign debug_wnum   = debug_wen ? wb_rd : 0;
+    assign debug_wdata  = debug_wen ? wb_data : 0;
     regfile u_regfile (
-        .clk   (clk),
-        .reset (reset),
-        .raddr1(raddr1),
-        .raddr2(raddr2),
-        .rdata1(rdata1),
-        .rdata2(rdata2),
-        .we    (commit && reg_we),
-        .waddr (waddr),
-        .wdata (wb_data)
+        .clk(clk), .reset(reset), .raddr1(raddr1), .raddr2(raddr2),
+        .rdata1(rdata1), .rdata2(rdata2), .we(debug_wen),
+        .waddr(wb_rd), .wdata(wb_data)
     );
 
-    // è®¿å­˜æ—¶ ALU è®¡ç®—åŸºå€åŠ åç§»é‡ï¼Œç¬¬äºŒè¯»å£ä»ä¿ç•™å¾…å­˜çš„æ•°æ®ã€‚
-    alu32 u_alu (
-        .a     (rdata1),
-        .b     (use_imm ? imm : rdata2),
-        .op    (alu_op),
-        .result(alu_result)
+    // ID Óë WB Í¬ÑØ¶ÁĞ´Ê±£¬¼Ä´æÆ÷¶ÑÔÚ²ÉÑùÇ°ÈÔÎª¾ÉÖµ£¬Ö±½ÓÅÔÂ·Ğ´»ØÊı¾İ¡£
+    wire [31:0] snap1 = !used1 || raddr1 == 0 ? 0 :
+                        debug_wen && wb_rd == raddr1 ? wb_data : rdata1;
+    wire [31:0] snap2 = !used2 || raddr2 == 0 ? 0 :
+                        debug_wen && wb_rd == raddr2 ? wb_data : rdata2;
+
+    // Ö»ÓĞÊµ¼ÊĞ´·ÇÁã¼Ä´æÆ÷µÄºÏ·¨Ö¸Áî¿ÉÒÔÌá¹©½á¹û¡£
+    wire ex_writer = ex_valid && !ex_bad && ex_we && ex_rd != 0;
+    wire mem_writer = mem_valid && !mem_bad && mem_reg_we && mem_rd != 0;
+    wire mem_fault;
+    wire forward_active = run && ex_valid && !ex_bad && !mem_fault;
+    wire [1:0] fwd_sel1, fwd_sel2;
+    wire [31:0] src1, src2;
+    a_forward #(.FWD_EN(FWD_EN)) u_forward1 (
+        .active(forward_active), .rs(ex_src1), .snapshot(ex_a),
+        .mem_writer(mem_writer), .mem_load(mem_sel == `WB_MEM),
+        .mem_rd(mem_rd), .mem_value(mem_result),
+        .wb_writer(debug_wen), .wb_rd(wb_rd), .wb_value(wb_data),
+        .sel(fwd_sel1), .value(src1)
+    );
+    a_forward #(.FWD_EN(FWD_EN)) u_forward2 (
+        .active(forward_active), .rs(ex_src2), .snapshot(ex_b),
+        .mem_writer(mem_writer), .mem_load(mem_sel == `WB_MEM),
+        .mem_rd(mem_rd), .mem_value(mem_result),
+        .wb_writer(debug_wen), .wb_rd(wb_rd), .wb_value(wb_data),
+        .sel(fwd_sel2), .value(src2)
+    );
+    wire [31:0] alu_result;
+    a_execute u_alu (
+        .a(src1), .b(ex_use_imm ? ex_imm : src2), .op(ex_op), .result(alu_result)
     );
 
-    // ä¾‹å¦‚ PC=60 çš„ st.w å°† r6 å†™åˆ° r1+8ï¼Œå››ä¸ªå­—èŠ‚åŒæ—¶å†™å…¥ã€‚
-    assign dmem_en = running && valid && !imem_error && mem_en;
-    assign dmem_wstrb = (dmem_en && mem_we) ? 4'b1111 : 4'b0000;
-    assign dmem_addr = alu_result;
-    assign dmem_wdata = rdata2;
-    assign imem_addr = pc;
+    // ³Ë³ı·¨Õ¼ÓÃ EX¡£Ê×´Î½øÈëÖ»Æô¶¯Ò»´Î£¬Íê³ÉºóËæ EX/MEM ×°ÈëÒ»Æğ½ÓÊÕ¡£
+    wire md_busy, md_done;
+    wire [31:0] md_result;
+    wire ex_md = ex_valid && !ex_bad && (ex_op == `ALU_MUL || ex_op == `ALU_DIV);
+    wire md_start = run && !mem_fault && ex_md && !md_busy && !md_done;
+    wire md_accept = run && !mem_fault && ex_md && md_done;
+    wire md_wait = ex_md && !md_done;
+    a_muldiv #(.DIV_FAST(DIV_FAST)) u_muldiv (
+        .clk(clk), .reset(reset), .enable(run), .cancel(mem_fault || fault),
+        .start(md_start), .accept(md_accept), .inst(ex_inst),
+        .src1(src1), .src2(src2), .busy(md_busy), .done(md_done), .result(md_result)
+    );
 
-    // debug_wen åªè®°å½•å®é™…å†™å…¥ï¼Œå†™ r0 çš„æŒ‡ä»¤ä»å¯æäº¤ã€‚
-    assign debug_commit = commit;
-    assign debug_pc = pc;
-    assign debug_inst = imem_rdata;
-    assign debug_wen = commit && reg_we && (waddr != 0);
-    assign debug_wnum = waddr;
-    assign debug_wdata = wb_data;
+    wire stall_raw;
+    a_hazard #(.FWD_EN(FWD_EN)) u_hazard (
+        .id_active(id_valid && legal && !id_fetch_err),
+        .use1(used1), .use2(used2), .rs1(raddr1), .rs2(raddr2),
+        .ex_writer(ex_writer), .ex_load(ex_sel == `WB_MEM), .ex_rd(ex_rd),
+        .mem_writer(mem_writer), .mem_rd(mem_rd), .stall_raw(stall_raw)
+    );
+    wire taken = ex_branch == `BR_B ||
+                 (ex_branch == `BR_BEQ && src1 == src2) ||
+                 (ex_branch == `BR_BNE && src1 != src2);
+
+    // MEM£ºÖ»ÓĞÓĞĞ§ÇÒÎ´³ö´íµÄÖ¸ÁîÄÜ·¢ÇëÇó¡£ÔİÍ£ÆÚ¼ä½ûÖ¹ÖØ¸´Ğ´ RAM »ò¶ÁÇåÍâÉè¡£
+    assign dmem_en    = run && mem_valid && !mem_bad && mem_access;
+    assign dmem_wstrb = dmem_en && mem_write ? 4'hf : 4'h0;
+    assign dmem_addr  = mem_result;
+    assign dmem_wdata = mem_store;
+    assign mem_fault = mem_valid && (mem_bad || (dmem_en && dmem_error));
+
+    // IF£ºÄ¬ÈÏË³ĞòÈ¡Ö¸¡£EX ÅĞ¶¨Ìø×ª³ÉÁ¢ºó£¬È¡Ïû IF ºÍ ID Á½ÌõÄêÇáÖ¸Áî¡£
+    wire redirect = run && !mem_fault && ex_valid && !ex_bad && taken;
+    // °´·Ö¹¤±í 6.3 Ñ¡¶¨±¾ÅÄ¶¯×÷£»³¤ÔËËãÕ¼ÓÃÓÅÏÈÓÚ ID Êı¾İµÈ´ı¡£
+    wire [3:0] ctrl_case = reset ? 1 : !run ? 2 : mem_fault ? 3 :
+                           redirect ? 4 : md_wait ? 5 : stall_raw ? 6 : 8;
+    wire if_accept = ctrl_case == 8;
+    assign imem_addr = if_pc;
+    pc_reg u_pc (
+        .clk(clk), .reset(reset), .enable(if_accept || redirect),
+        .next_pc(redirect ? ex_pc + ex_offset : if_pc + 32'd4), .pc(if_pc)
+    );
+
+    // ËùÓĞ¼¶ÔÚÍ¬Ò»ÉÏÉıÑØ²ÉÑù¾ÉÖµ¡£ÎŞĞ§¼¶µÄÊı¾İÎŞĞèÇåÁã£¬¸±×÷ÓÃÓÉ valid ÆÁ±Î¡£
+    always @(posedge clk) begin
+        if (reset || (run && mem_fault)) begin
+            fault     <= !reset;
+            id_valid  <= 0;
+            ex_valid  <= 0;
+            mem_valid <= 0;
+            wb_valid  <= 0;
+        end else if (run) begin
+            // MEM/WB£º´ËÊ±¶ÁÄÚ´æÊı¾İ²Å¿ÉÌæ´úµØÖ·£¬×÷Îª×îºóĞ´»ØµÄÖµ¡£
+            wb_valid <= mem_valid;
+            wb_pc    <= mem_pc;
+            wb_inst  <= mem_inst;
+            wb_we    <= mem_reg_we;
+            wb_rd    <= mem_rd;
+            wb_data  <= mem_sel == `WB_MEM ? dmem_rdata : mem_result;
+
+            // ÀÏ MEM ÈÔ¿É½øÈë WB£¬ÏÂÒ»ÅÄ±ØĞëÇå¿Õ MEM£¬±ÜÃâÖØ¸´Ğ´ÄÚ´æ¡£
+            if (md_wait) begin
+                mem_valid <= 0;
+            end else begin
+                // EX/MEM£º´æ´¢µØÖ·À´×Ô ALU£¬´ı´æÊı¾İÀ´×ÔÇ°µİºóµÄµÚ¶şÔ´¡£
+                mem_valid  <= ex_valid;
+                mem_pc     <= ex_pc;
+                mem_inst   <= ex_inst;
+                mem_bad    <= ex_bad;
+                mem_rd     <= ex_rd;
+                mem_reg_we <= ex_we;
+                mem_access <= ex_access;
+                mem_write  <= ex_store;
+                mem_sel    <= ex_sel;
+                mem_result <= ex_md ? md_result : ex_sel == `WB_PC4 ? ex_pc + 32'd4 : alu_result;
+                mem_store  <= src2;
+
+                // ID/EX£ºÊı¾İµÈ´ıÆÚ¼äÃ¿ÅÄ²åÈëÒ»¸öÆøÅİ£¬ÀÏÖ¸ÁîÕÕ³£Ç°½ø¡£
+                ex_valid   <= id_valid && !redirect && !stall_raw;
+                ex_pc      <= id_pc;
+                ex_inst    <= id_inst;
+                ex_bad     <= id_fetch_err || !legal;
+                ex_src1    <= used1 ? raddr1 : 0;
+                ex_src2    <= used2 ? raddr2 : 0;
+                ex_a       <= snap1;
+                ex_b       <= snap2;
+                ex_op      <= alu_op;
+                ex_imm     <= imm;
+                ex_use_imm <= use_imm;
+                ex_branch  <= br_type;
+                ex_offset  <= br_offset;
+                ex_rd      <= waddr;
+                ex_we      <= reg_we;
+                ex_sel     <= wb_sel;
+                ex_access  <= mem_en;
+                ex_store   <= mem_we;
+            end
+
+            // IF/ID£º·ÖÖ§¾À´íÓÅÏÈÓÚµÈ´ı£»µÈ´ıÊ±±£³Ö PC ºÍÕû×é ID Êı¾İ¡£
+            if (redirect) begin
+                id_valid <= 0;
+            end else if (if_accept) begin
+                id_valid     <= 1;
+                id_pc        <= if_pc;
+                id_inst      <= imem_rdata;
+                id_fetch_err <= imem_error;
+            end
+        end
+    end
 endmodule
