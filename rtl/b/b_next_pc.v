@@ -1,8 +1,8 @@
 `timescale 1ns / 1ps
-// è¯‘ç é˜¶æ®µåªçœ‹å½“å‰æŒ‡ä»¤å’Œåœ°å€ã€‚æ‰§è¡Œé˜¶æ®µå†æ ¹æ®çœŸå®æ“ä½œæ•°æ ¸å¯¹é¢„æµ‹ã€‚
+// ÒëÂë½×¶ÎÖ»¿´µ±Ç°Ö¸ÁîºÍµØÖ·¡£Ö´ĞĞ½×¶ÎÔÙ¸ù¾İÕæÊµ²Ù×÷ÊıºË¶ÔÔ¤²â¡£
 module b_next_pc #(
-    parameter integer PRED_BACK  = 1, // æ¡ä»¶åˆ†æ”¯å‘ä½åœ°å€è·³è½¬æ—¶é¢„æµ‹æˆç«‹
-    parameter integer EARLY_JUMP = 1  // æå‰è®¡ç®— b å’Œ bl çš„ç›®æ ‡
+    parameter integer PRED_BACK  = 1, // Ìõ¼ş·ÖÖ§ÏòµÍµØÖ·Ìø×ªÊ±Ô¤²â³ÉÁ¢
+    parameter integer EARLY_JUMP = 1  // ÌáÇ°¼ÆËã b ºÍ bl µÄÄ¿±ê
 )(
     input  wire [31:0] pc,
     input  wire [31:0] inst,
@@ -14,7 +14,7 @@ module b_next_pc #(
                      OP_BLT  = 6'h18, OP_BGE  = 6'h19,
                      OP_BLTU = 6'h1a, OP_BGEU = 6'h1b;
 
-    // æŒ‰æŒ‡ä»¤æ ¼å¼æ‹¼æ¥åç§»é‡ï¼Œç¬¦å·æ‰©å±•å¹¶ä¹˜ 4ï¼Œæ¢ç®—ä¸ºå­—èŠ‚ã€‚
+    // °´Ö¸Áî¸ñÊ½Æ´½ÓÆ«ÒÆÁ¿£¬·ûºÅÀ©Õ¹²¢³Ë 4£¬»»ËãÎª×Ö½Ú¡£
     wire [31:0] offset16 = {{14{inst[25]}}, inst[25:10], 2'b00};
     wire [31:0] offset21 = {{9{inst[4]}}, inst[4:0], inst[25:10], 2'b00};
     wire [31:0] offset26 = {{4{inst[9]}}, inst[9:0], inst[25:10], 2'b00};
@@ -31,7 +31,7 @@ module b_next_pc #(
             OP_B, OP_BL:
                 if (EARLY_JUMP)
                     pred_pc = pc + offset26;
-            // jirl çš„ç›®æ ‡ä¾èµ–å¯„å­˜å™¨ï¼Œå’Œæ™®é€šæŒ‡ä»¤ä¸€æ ·å…ˆé€‰é¡ºåºåœ°å€ã€‚
+            // jirl µÄÄ¿±êÒÀÀµ¼Ä´æÆ÷£¬ºÍÆÕÍ¨Ö¸ÁîÒ»ÑùÏÈÑ¡Ë³ĞòµØÖ·¡£
             default: pred_pc = pc + 32'd4;
         endcase
     end

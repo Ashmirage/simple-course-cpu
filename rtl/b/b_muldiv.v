@@ -1,5 +1,5 @@
 `timescale 1ns / 1ps
-// B ç»„æ— ç¬¦å·ä¹˜é™¤æ³•å•å…ƒã€‚å¯åŠ¨ååªä½¿ç”¨å†…éƒ¨å¯„å­˜å™¨ä¸­çš„æ“ä½œæ•°ã€‚
+// B ×éÎŞ·ûºÅ³Ë³ı·¨µ¥Ôª¡£Æô¶¯ºóÖ»Ê¹ÓÃÄÚ²¿¼Ä´æÆ÷ÖĞµÄ²Ù×÷Êı¡£
 module b_muldiv (
     input  wire        clk,
     input  wire        reset,
@@ -20,21 +20,21 @@ module b_muldiv (
 
     reg [16:0] op;
     reg [31:0] divisor;
-    reg [31:0] quotient;  // åˆå€¼ä¸ºè¢«é™¤æ•°ï¼Œé€ä½ç§»å‡ºè¢«é™¤æ•°ã€ç§»å…¥å•†
+    reg [31:0] quotient;  // ³õÖµÎª±»³ıÊı£¬ÖğÎ»ÒÆ³ö±»³ıÊı¡¢ÒÆÈëÉÌ
     reg [31:0] remainder;
-    reg [4:0] round;      // ä» 0 æ•°åˆ° 31ï¼Œå…± 32 è½®
+    reg [4:0] round;      // ´Ó 0 Êıµ½ 31£¬¹² 32 ÂÖ
 
-    // ä¹˜æ³•å¤ç”¨å¯åŠ¨æ—¶é”å­˜çš„ä¸¤ä¸ªæ“ä½œæ•°ï¼Œå®Œæ•´ä¹˜ç§¯ä¸º 64 ä½ã€‚
+    // ³Ë·¨¸´ÓÃÆô¶¯Ê±Ëø´æµÄÁ½¸ö²Ù×÷Êı£¬ÍêÕû³Ë»ıÎª 64 Î»¡£
     wire [63:0] product = quotient * divisor;
 
-    // äºŒè¿›åˆ¶ç«–å¼é™¤æ³•ã€‚å¤šç•™ä¸€ä½ï¼Œé¿å…å·¦ç§»æ—¶ä¸¢æ‰æœ€é«˜ä½ã€‚
+    // ¶ş½øÖÆÊúÊ½³ı·¨¡£¶àÁôÒ»Î»£¬±ÜÃâ×óÒÆÊ±¶ªµô×î¸ßÎ»¡£
     wire [32:0] trial = {remainder, quotient[31]};
     wire enough = trial >= {1'b0, divisor};
     wire [32:0] reduced = enough ? trial - {1'b0, divisor} : trial;
     wire [31:0] next_q = {quotient[30:0], enough};
 
     always @(posedge clk) begin
-        // å³ä½¿æ­£åœ¨æš‚åœï¼Œå¤ä½æˆ–å–æ¶ˆä¹Ÿå¿…é¡»ä¸¢å¼ƒæ—§ä»»åŠ¡ã€‚
+        // ¼´Ê¹ÕıÔÚÔİÍ££¬¸´Î»»òÈ¡ÏûÒ²±ØĞë¶ªÆú¾ÉÈÎÎñ¡£
         if (reset || cancel) begin
             busy <= 0;
             done <= 0;
@@ -46,7 +46,7 @@ module b_muldiv (
             round <= 0;
         end else if (enable) begin
             if (done) begin
-                // æœªæ¥æ”¶æ—¶ä¿æŒç»“æœï¼Œä¸èƒ½è¢«æ–°ä»»åŠ¡è¦†ç›–ã€‚
+                // Î´½ÓÊÕÊ±±£³Ö½á¹û£¬²»ÄÜ±»ĞÂÈÎÎñ¸²¸Ç¡£
                 if (accept)
                     done <= 0;
             end else if (busy) begin
@@ -55,7 +55,7 @@ module b_muldiv (
                     busy <= 0;
                     done <= 1;
                 end else if (divisor == 0) begin
-                    // é¡¹ç›®çº¦å®šï¼šé™¤é›¶æ—¶å•†å…¨ä¸º 1ï¼Œä½™æ•°ä¸ºåŸè¢«é™¤æ•°ã€‚
+                    // ÏîÄ¿Ô¼¶¨£º³ıÁãÊ±ÉÌÈ«Îª 1£¬ÓàÊıÎªÔ­±»³ıÊı¡£
                     result <= (op == OP_DIV_WU) ? 32'hFFFFFFFF : quotient;
                     busy <= 0;
                     done <= 1;
@@ -63,7 +63,7 @@ module b_muldiv (
                     quotient <= next_q;
                     remainder <= reduced[31:0];
                     if (round == 31) begin
-                        // æœ€åä¸€è½®ç›´æ¥å–æœ¬è½®æ–°å€¼ï¼Œå¯„å­˜å™¨ä¸­ä»æ˜¯ä¸Šä¸€è½®çš„å€¼ã€‚
+                        // ×îºóÒ»ÂÖÖ±½ÓÈ¡±¾ÂÖĞÂÖµ£¬¼Ä´æÆ÷ÖĞÈÔÊÇÉÏÒ»ÂÖµÄÖµ¡£
                         result <= (op == OP_DIV_WU) ? next_q : reduced[31:0];
                         busy <= 0;
                         done <= 1;
@@ -81,10 +81,10 @@ module b_muldiv (
                         round <= 0;
                         busy <= 1;
                     end
-                    default: busy <= 0; // å¿½ç•¥ä¸å±äºæœ¬æ¨¡å—çš„æŒ‡ä»¤
+                    default: busy <= 0; // ºöÂÔ²»ÊôÓÚ±¾Ä£¿éµÄÖ¸Áî
                 endcase
             end
         end
-        // enable ä¸º 0 æ—¶ï¼Œæ‰€æœ‰å¯„å­˜å™¨ä¿æŒä¸å˜ã€‚
+        // enable Îª 0 Ê±£¬ËùÓĞ¼Ä´æÆ÷±£³Ö²»±ä¡£
     end
 endmodule

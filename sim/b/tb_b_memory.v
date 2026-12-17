@@ -1,5 +1,5 @@
 `timescale 1ns / 1ps
-// åªæ¨¡æ‹Ÿæ ¸å¿ƒé€åˆ° MEM çš„æ§åˆ¶ä¿¡å·ã€‚å¤–è®¾å’Œ RAM å‡ä½¿ç”¨å·¥ç¨‹ä¸­çš„å®é™…æ¨¡å—ã€‚
+// Ö»Ä£ÄâºËĞÄËÍµ½ MEM µÄ¿ØÖÆĞÅºÅ¡£ÍâÉèºÍ RAM ¾ùÊ¹ÓÃ¹¤³ÌÖĞµÄÊµ¼ÊÄ£¿é¡£
 module tb_b_memory;
     reg clk, reset, valid, load, store;
     reg [31:0] addr, store_data, expected;
@@ -23,9 +23,9 @@ module tb_b_memory;
         .dmem_en(dmem_en), .dmem_wstrb(dmem_wstrb), .dmem_addr(dmem_addr),
         .dmem_wdata(dmem_wdata), .wb_value(wb_value), .mem_fault(mem_fault));
 
-    // ä»…æµ‹è¯•éæ³•éƒ¨åˆ†å†™æ—¶ï¼Œåœ¨æ€»çº¿ä¾§æ³¨å…¥é”™è¯¯æ©ç ã€‚æ­£å¸¸æ¨¡å—åªå‘ 0 æˆ– Fã€‚
+    // ½ö²âÊÔ·Ç·¨²¿·ÖĞ´Ê±£¬ÔÚ×ÜÏß²à×¢Èë´íÎóÑÚÂë¡£Õı³£Ä£¿éÖ»·¢ 0 »ò F¡£
     wire [3:0] bus_wstrb = inject_partial ? 4'b0011 : dmem_wstrb;
-    // ä»¿çœŸä¸­å°†è®¡æ—¶å™¨åŠ é€Ÿåˆ°æ¯ 8 æ‹åŠ ä¸€ã€‚
+    // ·ÂÕæÖĞ½«¼ÆÊ±Æ÷¼ÓËÙµ½Ã¿ 8 ÅÄ¼ÓÒ»¡£
     demo_memory #(.TICK_CYCLES(8)) mem(
         .clk(clk), .reset(reset), .en(dmem_en), .wstrb(bus_wstrb),
         .addr(dmem_addr), .wdata(dmem_wdata), .switches(8'ha5),
@@ -44,7 +44,7 @@ module tb_b_memory;
         end
     endtask
 
-    // æ¯é¡¹å  10 nsã€‚è¯»å€¼åœ¨ä¸Šå‡æ²¿å‰æ£€æŸ¥ï¼Œé¿å…æŒ‰é”®è¯»æ¸…é™¤åä¸¢å¤±åŸå€¼ã€‚
+    // Ã¿ÏîÕ¼ 10 ns¡£¶ÁÖµÔÚÉÏÉıÑØÇ°¼ì²é£¬±ÜÃâ°´¼ü¶ÁÇå³ıºó¶ªÊ§Ô­Öµ¡£
     task check;
         input [2:0] kind;
         input [31:0] address, data, answer;
@@ -75,7 +75,7 @@ module tb_b_memory;
         key_pulse=0; inject_partial=0; test_id=0; errors=0; expected=0;
         #5 clk=1;
         #5 clk=0; reset=0;
-        // 1ï½8ï¼šä¸¤ä¸ªç›¸é‚»å­—ã€è¿ç»­æš‚åœå’Œå–æ¶ˆã€æ™®é€šæŒ‡ä»¤ã€‚
+        // 1¡«8£ºÁ½¸öÏàÁÚ×Ö¡¢Á¬ĞøÔİÍ£ºÍÈ¡Ïû¡¢ÆÕÍ¨Ö¸Áî¡£
         check(WRITE_OP,RAM,2026,0,0,0);
         check(WRITE_OP,RAM+4,7887,0,0,0);
         check(READ_OP,RAM,0,2026,0,0);
@@ -83,7 +83,7 @@ module tb_b_memory;
         repeat (2) check(STOP_WRITE,RAM+4,9999,0,0,0);
         check(OTHER,RAM+4,0,0,0,0);
         check(READ_OP,RAM+4,0,7887,0,0);
-        // 9ï½16ï¼šæœ€åä¸€ä¸ªå­—ã€è¶Šç•Œã€éå¯¹é½å’Œéƒ¨åˆ†å†™ï¼Œå¤è¯»ç¡®è®¤åŸå€¼ã€‚
+        // 9¡«16£º×îºóÒ»¸ö×Ö¡¢Ô½½ç¡¢·Ç¶ÔÆëºÍ²¿·ÖĞ´£¬¸´¶ÁÈ·ÈÏÔ­Öµ¡£
         check(WRITE_OP,RAM+1020,9913,0,0,0);
         check(READ_OP,RAM+1020,0,9913,0,0);
         check(WRITE_OP,RAM+1024,1,0,1,0);
@@ -92,7 +92,7 @@ module tb_b_memory;
         check(READ_OP,RAM+2,0,0,1,0);
         check(PARTIAL,RAM+4,0,0,1,0);
         check(READ_OP,RAM+4,0,7887,0,0);
-        // 17ï½28ï¼šLEDã€å·¦å³æ˜¾ç¤ºã€çŠ¶æ€ã€æ¨¡å¼å’Œåªè¯»æ‹¨ç ã€‚
+        // 17¡«28£ºLED¡¢×óÓÒÏÔÊ¾¡¢×´Ì¬¡¢Ä£Ê½ºÍÖ»¶Á²¦Âë¡£
         check(WRITE_OP,LED,32'habcd1234,0,0,0);
         verify(led_out == 16'h1234);
         repeat (2) check(STOP_WRITE,LED,0,0,0,0);
@@ -106,7 +106,7 @@ module tb_b_memory;
         check(READ_OP,SW,0,165,0,0);
         check(READ_OP,LEFT_ADDR,0,2026,0,0);
         check(READ_OP,RIGHT_ADDR,0,7887,0,0);
-        // 29ï½36ï¼šæš‚åœæ—¶ç¼“å­˜æŒ‰é”®ï¼Œéæ³•å†™ä¸æ¸…é™¤ï¼Œè¯»æ¸…é™¤åŒæ‹çš„æ–°äº‹ä»¶ä¿ç•™ã€‚
+        // 29¡«36£ºÔİÍ£Ê±»º´æ°´¼ü£¬·Ç·¨Ğ´²»Çå³ı£¬¶ÁÇå³ıÍ¬ÅÄµÄĞÂÊÂ¼ş±£Áô¡£
         check(STOP_READ,KEY,0,0,0,1);
         check(STOP_READ,KEY,0,0,0,4);
         check(WRITE_OP,KEY,0,0,1,0);
@@ -115,7 +115,7 @@ module tb_b_memory;
         check(READ_OP,KEY,0,0,0,0);
         check(READ_OP,32'h1fff0014,0,0,1,0);
         check(WRITE_OP,TIMER,0,0,1,0);
-        // 37ï½42ï¼šå®šæ—¶å™¨ã€éæ³•å¤–è®¾å†™ã€å–æ¶ˆéæ³•è¯·æ±‚å’Œè¯»å›ã€‚
+        // 37¡«42£º¶¨Ê±Æ÷¡¢·Ç·¨ÍâÉèĞ´¡¢È¡Ïû·Ç·¨ÇëÇóºÍ¶Á»Ø¡£
         check(READ_OP,TIMER,0,4,0,0);
         check(PARTIAL,RIGHT_ADDR,0,0,1,0);
         check(READ_OP,RIGHT_ADDR,0,7887,0,0);

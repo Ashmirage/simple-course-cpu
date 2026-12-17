@@ -1,14 +1,14 @@
 `timescale 1ns / 1ps
 
-// MEM çº§è®¿å­˜æ¥å£ã€‚æ ¸å¿ƒåœ¨æš‚åœã€å–æ¶ˆæˆ–æŒ‡ä»¤æ— æ•ˆæ—¶å°† valid ç½®é›¶ã€‚
+// MEM ¼¶·Ã´æ½Ó¿Ú¡£ºËĞÄÔÚÔİÍ£¡¢È¡Ïû»òÖ¸ÁîÎŞĞ§Ê±½« valid ÖÃÁã¡£
 module b_memory (
     input  wire        valid,
     input  wire        load,
     input  wire        store,
-    input  wire [31:0] addr,        // æ‰§è¡Œçº§ç®—å‡ºçš„å­—èŠ‚åœ°å€
-    input  wire [31:0] store_data,  // å‰é€’åçš„ç¬¬äºŒæºå¯„å­˜å™¨æ•°æ®
-    input  wire [31:0] rdata,       // å¤–éƒ¨å­˜å‚¨å™¨è¿”å›çš„è¯»æ•°æ®
-    input  wire        error,       // å¤–éƒ¨å­˜å‚¨å™¨æŠ¥å‘Šçš„è®¿é—®é”™è¯¯
+    input  wire [31:0] addr,        // Ö´ĞĞ¼¶Ëã³öµÄ×Ö½ÚµØÖ·
+    input  wire [31:0] store_data,  // Ç°µİºóµÄµÚ¶şÔ´¼Ä´æÆ÷Êı¾İ
+    input  wire [31:0] rdata,       // Íâ²¿´æ´¢Æ÷·µ»ØµÄ¶ÁÊı¾İ
+    input  wire        error,       // Íâ²¿´æ´¢Æ÷±¨¸æµÄ·ÃÎÊ´íÎó
 
     output wire        dmem_en,
     output wire [3:0]  dmem_wstrb,
@@ -17,13 +17,13 @@ module b_memory (
     output wire [31:0] wb_value,
     output wire        mem_fault
 );
-    // åŒä¸€æ¡æœ‰æ•ˆæŒ‡ä»¤åªèƒ½è¯»æˆ–å†™ã€‚é”™è¯¯å“åº”ä¸èƒ½åå‘æ§åˆ¶è¯·æ±‚ï¼Œä»¥å…å½¢æˆç»„åˆç¯ã€‚
+    // Í¬Ò»ÌõÓĞĞ§Ö¸ÁîÖ»ÄÜ¶Á»òĞ´¡£´íÎóÏìÓ¦²»ÄÜ·´Ïò¿ØÖÆÇëÇó£¬ÒÔÃâĞÎ³É×éºÏ»·¡£
     assign dmem_en    = valid && (load || store);
     assign dmem_wstrb = (valid && store) ? 4'b1111 : 4'b0000;
     assign dmem_addr  = addr;
     assign dmem_wdata = store_data;
 
-    // å¤–éƒ¨å­˜å‚¨å™¨è´Ÿè´£é˜»æ­¢éæ³•å†™å…¥ï¼Œæ ¸å¿ƒæ ¹æ®æ•…éšœä¿¡å·å–æ¶ˆé”™è¯¯æŒ‡ä»¤ã€‚
+    // Íâ²¿´æ´¢Æ÷¸ºÔğ×èÖ¹·Ç·¨Ğ´Èë£¬ºËĞÄ¸ù¾İ¹ÊÕÏĞÅºÅÈ¡Ïû´íÎóÖ¸Áî¡£
     assign mem_fault = dmem_en && error;
     assign wb_value  = (valid && load && !error) ? rdata : 32'd0;
 endmodule
