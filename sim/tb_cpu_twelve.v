@@ -1,6 +1,6 @@
 `timescale 1ns / 1ps
 
-// æ­£å¸¸æ¨¡å¼æ ¸å¯¹å¯„å­˜å™¨ä¸ RAMã€‚æ³¨é”™æ¨¡å¼æŠŠ PC=56 çš„åŠ æ³•æ¢æˆå‡æ³•ï¼Œåº”æŠ¥å‘Šç¬¬ 3 é¡¹å¤±è´¥ã€‚
+// Õı³£Ä£Ê½ºË¶Ô¼Ä´æÆ÷Óë RAM¡£×¢´íÄ£Ê½°Ñ PC=56 µÄ¼Ó·¨»»³É¼õ·¨£¬Ó¦±¨¸æµÚ 3 ÏîÊ§°Ü¡£
 module tb_cpu_twelve #(
     parameter INJECT = 0
 );
@@ -12,7 +12,7 @@ module tb_cpu_twelve #(
     wire [ 3:0] strb;
     wire [15:0] led;
 
-    program_rom rom (
+    program_rom_v1 rom (
         .pc  (pc),
         .inst(rom_inst)
     );
