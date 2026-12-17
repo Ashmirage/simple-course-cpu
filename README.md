@@ -1,4 +1,18 @@
-# 双人共用：12 条单周期 CPU
+# 五级流水线 CPU 与 42 条指令汇编工具
+
+在仓库根目录执行以下命令，依次检查编码器、生成 A 的个人测试与性能测试。
+
+```sh
+node scripts/test_encode.cjs
+node scripts/generate_demo.cjs --test a
+node scripts/generate_demo.cjs --test perf_a
+```
+
+源文件位于 program/test/。在 Vivado 中选择 tb_a_encoder 作为仿真顶层，运行至结束，预期看到 A5 PASS。该测试使用 sim/rom_a.v 和 sim/rom_perf_a.v。B 准备好同名 .s 文件后，可使用 --test b 和 --test perf_b。
+
+整机联调时，按分工文档准备齐 12 段汇编源文件，再执行 `node scripts/generate_demo.cjs`，生成 rtl/program_rom.v、program/program.lst 和 sim/program_labels.vh。容量为 1024 条。当前保留原上板程序，编码器支持 42 种指令，A 的个人仿真覆盖其中 21 种。
+
+## 历史基线 双人共用：12 条单周期 CPU
 
 Vivado 2019.2，EGO1，xc7a35tcsg324-1。A：add.w/sub.w/addi.w/and/or/xor；B：lu12i.w/ld.w/st.w/beq/bne/b。统一 decoder 和 cpu_core。
 
@@ -34,7 +48,7 @@ Vivado 2019.2，EGO1，xc7a35tcsg324-1。A：add.w/sub.w/addi.w/and/or/xor；B�
 
 MMIO 状态 0x1FFF0008：0 运行，1 通过，0x80000000|编号 失败。LED 数据 0x1FFF0000。数据 RAM 0x10000000～0x100003FF，先写后读。
 
-新增应用外设（偏移基址 0x1FFF0000）：0x10 读八位槽位；0x18 读并清除五位按键事件，新事件优先于同时清除；0x1C 读两秒计时计数；0x20 读写后四位显示；0x28 读写模式指示。输入寄存器只读；0x14、0x24 保留，访问报错。前四位仍使用原 0x04 显示寄存器。scripts/generate_demo.cjs 可重建 ROM 中的交互程序，不需要用户手动运行。
+新增应用外设（偏移基址 0x1FFF0000）：0x10 读八位槽位；0x18 读并清除五位按键事件，新事件优先于同时清除；0x1C 读两秒计时计数；0x20 读写后四位显示；0x28 读写模式指示。输入寄存器只读；0x14、0x24 保留，访问报错。前四位仍使用原 0x04 显示寄存器。基线仿真使用 sim/program_rom_v1.v。
 
 包含 2026、7887、8704 的共同工程已通过功能仿真，使用者重新生成下载文件后确认实板只有 K3 亮。此前 2026、7887 版本的 25 MHz 实现时序 WNS=16.226 ns，并验证过复位重跑；该数值不作为新增数据后的时序记录。尚未实现流水线、乘除法。
 
