@@ -8,7 +8,14 @@
 | B-2 `b_execute` | B01～B18 单拍执行逻辑已完成 | Vivado 独立仿真 40/40 通过 |
 | B-3 `b_next_pc` | 两项预测开关已实现 | 简化前端仿真 13/13 通过 |
 | B-4 `b_muldiv` | 无符号乘除法与握手已实现 | Vivado 独立仿真 20/20 通过 |
-| B-5 `b_memory` | 待开发 | 待验证 |
+| B-5 `b_memory` | 访存请求、加载返回和总线故障上报已实现 | RAM 与外设联合仿真 42/42 通过 |
+
+## 12 月 17 日　访存联合验证
+
+- 将 `rtl/b/b_memory.v`、`rtl/demo_memory.v`、`rtl/data_mem.v` 和 `sim/b/tb_b_memory.v` 加入仿真，顶层选 `tb_b_memory`。Vivado 输出 `B_MEMORY PASS: 42/42`。
+- 已验证 RAM 边界和写保护、只读外设、按键读清除与同拍新事件保留、定时器和显示寄存器。测试平台将定时器设为每 8 拍加一，并在总线侧注入非法写掩码。
+- 联调时核心提供 valid = run && mem_valid && !mem_bad，保证 load 和 store 互斥。模块的 mem_fault 仅上报有效请求的总线错误。
+- 五个模块的 162 组测试均已通过。整机冒险与故障处理、性能对照和上板验证仍待完成。
 
 ## 12 月 17 日　乘除法单元验证
 
