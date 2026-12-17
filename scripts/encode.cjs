@@ -3,7 +3,7 @@
 // 直接复用硬件头文件中的操作码，按字段宽度左移到指令最高位。
 const fs = require('node:fs');
 const path = require('node:path');
-const defs = new TextDecoder('gb2312', { fatal: true }).decode(
+const defs = new TextDecoder('gbk', { fatal: true }).decode(
     fs.readFileSync(path.join(__dirname, '../rtl/cpu_defs.vh'))
 );
 const opcodes = new Map();

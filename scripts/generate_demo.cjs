@@ -22,12 +22,12 @@ const sections = [
 function read(file) {
     const full = path.join(root, file);
     if (!fs.existsSync(full)) throw Error('\u7f3a\u5c11\u6c47\u7f16\u6e90\u6587\u4ef6 ' + file);
-    // 新文件用 GB2312。保留对旧版 UTF-8 汇编注释的读取兼容。
+    // 新文件用 GBK。保留对旧版 UTF-8 汇编注释的读取兼容。
     const bytes = fs.readFileSync(full);
     try {
-        return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        return new TextDecoder('gbk', { fatal: true }).decode(bytes);
     } catch {
-        return new TextDecoder('gb2312', { fatal: true }).decode(bytes);
+        return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     }
 }
 
