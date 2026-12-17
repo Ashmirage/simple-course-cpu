@@ -1,9 +1,11 @@
 'use strict';
 
-// ç›´æ¥å¤ç”¨ç¡¬ä»¶å¤´æ–‡ä»¶ä¸­çš„æ“ä½œç ï¼ŒæŒ‰å­—æ®µå®½åº¦å·¦ç§»åˆ°æŒ‡ä»¤æœ€é«˜ä½ã€‚
+// Ö±½Ó¸´ÓÃÓ²¼şÍ·ÎÄ¼şÖĞµÄ²Ù×÷Âë£¬°´×Ö¶Î¿í¶È×óÒÆµ½Ö¸Áî×î¸ßÎ»¡£
 const fs = require('node:fs');
 const path = require('node:path');
-const defs = fs.readFileSync(path.join(__dirname, '../rtl/cpu_defs.vh'), 'utf8');
+const defs = new TextDecoder('gb2312', { fatal: true }).decode(
+    fs.readFileSync(path.join(__dirname, '../rtl/cpu_defs.vh'))
+);
 const opcodes = new Map();
 for (const [, name, width, hex] of defs.matchAll(/^\s*\x60define\s+OP_(\w+)\s+(\d+)'h([\da-f]+)/gim)) {
     const mnemonic = name.toLowerCase().replace('_', '.');
@@ -11,64 +13,79 @@ for (const [, name, width, hex] of defs.matchAll(/^\s*\x60define\s+OP_(\w+)\s+(\
 }
 
 function register(text) {
-    if (!/^r([0-9]|[12][0-9]|3[01])$/.test(text)) throw Error('éæ³•å¯„å­˜å™¨ ' + text);
+    if (!/^r([0-9]|[12][0-9]|3[01])$/.test(text)) throw Error('\u975e\u6cd5\u5bc4\u5b58\u5668 ' + text);
     return Number(text.slice(1));
 }
 
 function number(text) {
-    if (!/^-?(0x[\da-f]+|\d+)$/i.test(text)) throw Error('éæ³•æ•´æ•° ' + text);
+    if (!/^-?(0x[\da-f]+|\d+)$/i.test(text)) throw Error('\u975e\u6cd5\u6574\u6570 ' + text);
     return text.startsWith('-') ? -Number(text.slice(1)) : Number(text);
 }
 
-// æœ‰ç¬¦å·æ•°å…ˆæ£€æŸ¥èŒƒå›´ï¼Œå†æˆªå–è¡¥ç ä½ä½ï¼Œé˜²æ­¢æº¢å‡ºè¢«é™é»˜æˆªæ–­ã€‚
+// ÓĞ·ûºÅÊıÏÈ¼ì²é·¶Î§£¬ÔÙ½ØÈ¡²¹ÂëµÍÎ»£¬·ÀÖ¹Òç³ö±»¾²Ä¬½Ø¶Ï¡£
 function field(value, bits, signed = true) {
     const limit = 2 ** (signed ? bits - 1 : bits);
     if (!Number.isSafeInteger(value) || value < (signed ? -limit : 0) || value >= limit) {
-        throw Error(value + ' è¶…å‡º ' + bits + ' ä½' + (signed ? 'æœ‰ç¬¦å·' : 'æ— ç¬¦å·') + 'èŒƒå›´');
+        throw Error(value + ' \u8d85\u51fa ' + bits + ' \u4f4d' + (signed ? '\u6709\u7b26\u53f7' : '\u65e0\u7b26\u53f7') + '\u8303\u56f4');
     }
     return value & (2 ** bits - 1);
 }
 
 function address(value) {
     if (!Number.isInteger(value) || value < 0 || value > 0xffffffff || value % 4) {
-        throw Error('æ— æ•ˆæˆ–æœªå¯¹é½çš„æŒ‡ä»¤åœ°å€ ' + value);
+        throw Error('\u65e0\u6548\u6216\u672a\u5bf9\u9f50\u7684\u6307\u4ee4\u5730\u5740 ' + value);
     }
     return value;
 }
 
 function encode(mnemonic, operands, pc, labels = {}) {
     const op = opcodes.get(mnemonic);
-    if (!op) throw Error('æœªçŸ¥æŒ‡ä»¤ ' + mnemonic);
+    if (!op) throw Error('\u672a\u77e5\u6307\u4ee4 ' + mnemonic);
     address(pc);
-    const count = mnemonic === 'b' ? 1 : mnemonic === 'lu12i.w' ? 2 : 3;
-    if (operands.length !== count) throw Error(mnemonic + ' éœ€è¦ ' + count + ' ä¸ªæ“ä½œæ•°');
+    const direct = mnemonic === 'b' || mnemonic === 'bl';
+    const zeroBranch = mnemonic === 'beqz' || mnemonic === 'bnez';
+    const upper = mnemonic === 'lu12i.w' || mnemonic === 'pcaddu12i';
+    const count = direct ? 1 : (upper || zeroBranch) ? 2 : 3;
+    if (!Array.isArray(operands) || operands.some(x => typeof x !== 'string')) {
+        throw Error('\u64cd\u4f5c\u6570\u5e94\u4e3a\u5b57\u7b26\u4e32\u6570\u7ec4');
+    }
+    if (operands.length !== count) throw Error(mnemonic + ' \u9700\u8981 ' + count + ' \u4e2a\u64cd\u4f5c\u6570');
     const [first, second, third] = operands;
     function target(name) {
-        if (!Object.hasOwn(labels, name)) throw Error('æœªå®šä¹‰æ ‡ç­¾ ' + name);
+        if (!Object.hasOwn(labels, name)) throw Error('\u672a\u5b9a\u4e49\u6807\u7b7e ' + name);
         return address(labels[name]);
     }
 
     let word = op.prefix;
-    if (mnemonic === 'b') {
-        // B26 çš„ä½ 16 ä½æ”¾åœ¨ [25:10]ï¼Œé«˜ 10 ä½æ”¾åœ¨ [9:0]ã€‚
+    if (direct) {
+        // B26 µÄµÍ 16 Î»·ÅÔÚ [25:10]£¬¸ß 10 Î»·ÅÔÚ [9:0]¡£
         const offset = field((target(first) - pc) / 4, 26);
         word |= ((offset & 0xffff) << 10) | (offset >>> 16);
-    } else if (mnemonic === 'beq' || mnemonic === 'bne') {
+    } else if (zeroBranch) {
+        // B21 ÖĞ¼äÁô³ö rj£¬Æ«ÒÆµÄ¸ß 5 Î»·ÅÔÚ×îµÍÎ»¡£
+        const offset = field((target(second) - pc) / 4, 21);
+        word |= ((offset & 0xffff) << 10) | (register(first) << 5) | (offset >>> 16);
+    } else if (['beq', 'bne', 'blt', 'bge', 'bltu', 'bgeu'].includes(mnemonic)) {
         const offset = field((target(third) - pc) / 4, 16);
         word |= (offset << 10) | (register(first) << 5) | register(second);
-    } else if (mnemonic === 'lu12i.w') {
-        const high = field(number(second), 20, !/^0x/i.test(second));
+    } else if (upper) {
+        // Ö§³ÖÓĞ·ûºÅÁ¢¼´ÊıºÍÔ­Ê¼ 20 Î»×Ö¶Î£¬²»ÄÜ¾²Ä¬½Ø¶Ï¡£
+        const value = number(second);
+        const high = field(value, 20, value < 0);
         word |= (high << 5) | register(first);
     } else {
         word |= (register(second) << 5) | register(first);
-        if (op.width === 17) {
+        if (['slli.w', 'srli.w', 'srai.w'].includes(mnemonic)) {
+            // Óë rk Í¬Î»ÖÃ£¬°´ÎŞ·ûºÅ 5 Î»Êı±àÂë£¬Ô½½çÖ±½Ó±¨´í¡£
+            word |= field(number(third), 5, false) << 10;
+        } else if (op.width === 17) {
             word |= register(third) << 10;
         } else if (mnemonic === 'jirl') {
             const bytes = number(third);
-            if (bytes % 4) throw Error('jirl å­—èŠ‚åç§»å¿…é¡»æ˜¯ 4 çš„å€æ•°');
+            if (bytes % 4) throw Error('jirl \u5b57\u8282\u504f\u79fb\u5fc5\u987b\u662f 4 \u7684\u500d\u6570');
             word |= field(bytes / 4, 16) << 10;
         } else {
-            // è®¿å­˜åç§»ç›´æ¥ç¼–ç ä¸ºå­—èŠ‚æ•°ã€‚åªæœ‰é€»è¾‘ç«‹å³æ•°æŒ‰æ— ç¬¦å·å¤„ç†ã€‚
+            // ·Ã´æÆ«ÒÆÖ±½Ó±àÂëÎª×Ö½ÚÊı¡£Ö»ÓĞÂß¼­Á¢¼´Êı°´ÎŞ·ûºÅ´¦Àí¡£
             const value = mnemonic === 'addi.w' && third.startsWith('@')
                 ? target(third.slice(1)) : number(third);
             const signed = !['andi', 'ori', 'xori'].includes(mnemonic);
@@ -78,5 +95,8 @@ function encode(mnemonic, operands, pc, labels = {}) {
     return word >>> 0;
 }
 
+const limit = defs.match(/^\x60define\s+IMEM_LAST\s+32'h([\da-f_]+)/im);
+if (!limit || opcodes.size !== 42) throw Error('\u6307\u4ee4\u8868\u6216 ROM \u5730\u5740\u4e0a\u9650\u4e0d\u5b8c\u6574');
+encode.imemLast = parseInt(limit[1].replaceAll('_', ''), 16);
 module.exports = encode;
 module.exports.encode = encode;

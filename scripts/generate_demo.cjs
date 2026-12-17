@@ -1,7 +1,7 @@
 'use strict';
 
-// node scripts/generate_demo.cjs             å…¨é‡æ„å»º
-// node scripts/generate_demo.cjs --test a    å•ç‹¬æ„å»º aã€bã€perf_a æˆ– perf_b
+// node scripts/generate_demo.cjs             È«Á¿¹¹½¨
+// node scripts/generate_demo.cjs --test a    µ¥¶À¹¹½¨ a¡¢b¡¢perf_a »ò perf_b
 const fs = require('node:fs');
 const path = require('node:path');
 const encode = require('./encode.cjs');
@@ -10,33 +10,38 @@ const tests = ['a', 'b', 'perf_a', 'perf_b'];
 const labelFile = 'sim/program_labels.vh';
 const hex = value => value.toString(16).padStart(8, '0');
 
-// æ¯æ®µä½¿ç”¨å­—èŠ‚åœ°å€ï¼Œå³è¾¹ç•Œä¸å«åœ¨æœ¬æ®µå†…ã€‚
+// ´Ó PC=0 Á¬ĞøÆ´½Ó¡£Èë¿Ú±ØĞë¶ÔÓ¦±¾ÎÄ¼şµÚÒ»ÌõÖ¸Áî£¬finish »¹Òª¶¨Òå pass¡£
 const sections = [
-    ['base',   0x000, 0x128],
-    ['finish', 0x128, 0x200],
-    ['a',      0x200, 0x380, 'a_start'],
-    ['b',      0x380, 0x500, 'b_start'],
-    ['j1',     0x500, 0x540, 'j1'],
-    ['j2',     0x540, 0x580, 'j2'],
-    ['j3',     0x580, 0x5c0, 'j3'],
-    ['j4',     0x5c0, 0x600, 'j4'],
-    ['demo',   0x600, 0x800, 'demo_init'],
+    ['common/boot', 'boot'], ['a/selftest', 'a_start'],
+    ['common/after_a', 'a_done'], ['b/selftest', 'b_start'],
+    ['common/after_b', 'b_done'], ['a/j1', 'j1'], ['b/j2', 'j2'],
+    ['a/j3', 'j3'], ['b/j4', 'j4'], ['common/finish', 'fail'],
+    ['b/demo', 'demo_init'], ['a/show', 'a_show'],
 ];
 
 function read(file) {
     const full = path.join(root, file);
-    if (!fs.existsSync(full)) throw Error('ç¼ºå°‘æ±‡ç¼–æºæ–‡ä»¶ ' + file);
-    return fs.readFileSync(full, 'utf8');
+    if (!fs.existsSync(full)) throw Error('\u7f3a\u5c11\u6c47\u7f16\u6e90\u6587\u4ef6 ' + file);
+    // ĞÂÎÄ¼şÓÃ GB2312¡£±£Áô¶Ô¾É°æ UTF-8 »ã±à×¢ÊÍµÄ¶ÁÈ¡¼æÈİ¡£
+    const bytes = fs.readFileSync(full);
+    try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+        return new TextDecoder('gb2312', { fatal: true }).decode(bytes);
+    }
 }
 
 function assemble(parts) {
     const labels = Object.create(null);
     const rows = [];
-    // ç¬¬ä¸€éè®°å½•æ ‡ç­¾ã€‚æ”¯æŒç‹¬å ä¸€è¡Œçš„æ ‡ç­¾å’Œå†™åœ¨æŒ‡ä»¤å‰çš„æ ‡ç­¾ã€‚
-    for (const [name, start, end, entry] of parts) {
+    let pc = 0;
+    // µÚÒ»±éÖ»°²ÅÅ×Ö½ÚµØÖ·£¬Óöµ½ºóÃæÎÄ¼şÀïµÄ±êÇ©Ò²¿ÉÒÔÏÈ±£ÁôÒıÓÃ¡£
+    for (const [name, entry] of parts) {
         const file = 'program/' + name + '.s';
-        let pc = start;
-        let test = name.toUpperCase();
+        const start = pc;
+        let test = '-';
+        let pending;
+        if (!fs.existsSync(path.join(root, file))) throw Error(file + ':1 \u7f3a\u5c11\u6c47\u7f16\u6e90\u6587\u4ef6');
         const lines = read(file).split(/\r?\n/);
         for (const [index, raw] of lines.entries()) {
             const location = file + ':' + (index + 1);
@@ -45,35 +50,35 @@ function assemble(parts) {
             if (tag) test = tag[0].toUpperCase();
             let text = code.trim();
             if (!text) continue;
-            if (text.startsWith('.org')) {
-                const dest = Number(text.split(/\s+/)[1]);
-                if (name !== 'finish' || !/^\.org\s+0x(134|148)$/i.test(text) || dest < pc) {
-                    throw Error(location + ' éæ³•æˆ–å›é€€çš„ .org');
-                }
-                pc = dest;
-                continue;
-            }
-            if (pc >= end) throw Error(location + ' ç¨‹åºæ®µæº¢å‡º');
+            if (/^\.org\b/.test(text)) throw Error(location + ' \u8fde\u7eed\u5e03\u5c40\u4e0d\u5141\u8bb8 .org');
             const match = text.match(/^([a-zA-Z_]\w*):/);
             if (match) {
                 const label = match[1];
-                if (Object.hasOwn(labels, label)) throw Error(location + ' é‡å¤æ ‡ç­¾ ' + label);
+                if (Object.hasOwn(labels, label)) throw Error(location + ' \u91cd\u590d\u6807\u7b7e ' + label);
                 labels[label] = pc;
+                pending = location;
                 text = text.slice(match[0].length).trim();
             }
             if (!text) continue;
-            const [mnemonic, ...args] = text.split(/\s+/);
-            const operands = args.join(' ').split(',').map(arg => arg.trim());
+            if (pc + 3 > encode.imemLast) throw Error(location + ' \u6307\u4ee4 ROM \u5bb9\u91cf\u8d85\u9650');
+            if (/[^\x20-\x7e\t]/.test(text)) throw Error(location + ' \u6307\u4ee4\u90e8\u5206\u53ea\u5141\u8bb8 ASCII');
+            const mnemonic = text.split(/\s+/, 1)[0];
+            const operands = text.slice(mnemonic.length).split(',').map(arg => arg.trim());
             if (mnemonic === 'addi.w' && operands[0] === 'r21' && operands[1] === 'r0') {
                 test = String(Number(operands[2]));
             }
             rows.push({ pc, mnemonic, operands, text, location, test });
             pc += 4;
+            pending = null;
         }
-        if (pc === start) throw Error(file + ' æ²¡æœ‰æŒ‡ä»¤');
-        if (entry && labels[entry] !== start) throw Error(file + ' å…¥å£åœ°å€é”™è¯¯æˆ–ç¼ºå°‘ ' + entry);
+        if (pending) throw Error(pending + ' \u6807\u7b7e\u6ca1\u6709\u5bf9\u5e94\u6307\u4ee4');
+        if (pc === start) throw Error(file + ':1 \u6ca1\u6709\u6307\u4ee4');
+        if (entry && labels[entry] !== start) throw Error(file + ':1 \u5165\u53e3\u9519\u8bef\u6216\u7f3a\u5c11 ' + entry);
+        if (name === 'common/finish' && !(labels.pass >= start && labels.pass < pc)) {
+            throw Error(file + ':1 \u7f3a\u5c11 pass');
+        }
     }
-    // ç¬¬äºŒéç¼–ç ï¼Œæ­¤æ—¶å‰å‘è·³è½¬çš„ç›®æ ‡åœ°å€ä¹Ÿå·²çŸ¥ã€‚
+    // µÚ¶ş±é±àÂë£¬´ËÊ±Ç°ÏòÌø×ªµÄÄ¿±êµØÖ·Ò²ÒÑÖª¡£
     for (const row of rows) {
         try {
             row.word = encode(row.mnemonic, row.operands, row.pc, labels);
@@ -102,48 +107,43 @@ function rom(name, rows) {
 function build(single) {
     const outputs = new Map();
     const macros = new Map();
-    if (single && fs.existsSync(path.join(root, labelFile))) {
+    // Ö»Ìæ»»±¾´ÎÉú³ÉµÄ±êÇ©×é£¬±ÜÃâµ¥¶ÀÉú³É A Ê±Ä¨µô B µÄĞÔÄÜ±êÇ©¡£
+    const prefix = !single ? '' : (single.length === 1 ? 'TEST_' : '') + single.toUpperCase() + '_';
+    if (fs.existsSync(path.join(root, labelFile))) {
         for (const line of read(labelFile).split(/\r?\n/)) {
-            const match = line.match(/^\s*\x60define\s+(\w+)\s+(.+)$/);
-            if (match) macros.set(match[1], match[2]);
-        }
-    }
-    function exportLabel(program, label, prefix = '') {
-        const pc = program.labels[label];
-        const row = program.rows.find(item => item.pc === pc);
-        if (!row) throw Error('ç¼ºå°‘æœ‰æ•ˆæ ‡ç­¾ ' + prefix + label);
-        if (label.endsWith('_expect') && row.mnemonic !== 'addi.w') {
-            throw Error(row.location + ' æ³¨é”™æ ‡ç­¾å¿…é¡»æŒ‡å‘ addi.w');
-        }
-        macros.set((prefix + label).toUpperCase(), "32'h" + hex(pc));
-    }
-    if (!single) {
-        const board = assemble(sections);
-        if (board.labels.fail !== 0x134 || board.labels.pass !== 0x148) {
-            throw Error('program/finish.s è¦æ±‚ fail=0x134ã€pass=0x148');
-        }
-        exportLabel(board, 'a07_expect');
-        exportLabel(board, 'b07_expect');
-        outputs.set('rtl/program_rom.v', rom('program_rom', board.rows));
-        outputs.set('program/program.lst', board.rows.map(row =>
-            [hex(row.pc), hex(row.word), row.location, row.text, row.test].join('\t')
-        ).join('\n') + '\n');
-    }
-    for (const name of single ? [single] : tests) {
-        const program = assemble([['test/' + name, 0, 0x800]]);
-        if (name.startsWith('perf_')) {
-            for (const label of ['p1_begin', 'p1_end', 'p2_begin', 'p2_end']) {
-                exportLabel(program, label, name + '_');
+            const m = line.match(/^\s*\x60define\s+(\w+)\s+(32'h[\da-f]{8})$/i);
+            if (!m) continue;
+            if (single ? !m[1].startsWith(prefix) : /^(PERF_[AB]|TEST_[AB])_/.test(m[1])) {
+                macros.set(m[1], m[2]);
             }
         }
-        outputs.set('sim/rom_' + name + '.v', rom('rom_' + name, program.rows));
     }
+    const program = assemble(single ? [['test/' + single]] : sections);
+    if (single && single.startsWith('perf_')) {
+        for (const label of ['p1_begin', 'p1_end', 'p2_begin', 'p2_end']) {
+            if (!Object.hasOwn(program.labels, label)) {
+                throw Error('program/test/' + single + '.s:1 \u7f3a\u5c11\u6027\u80fd\u6807\u7b7e ' + label);
+            }
+        }
+    }
+    // Õû»ú°´±êÇ©ÃûÊä³öºê£¬×¢´íµãÓÉ»ã±àÖĞµÄ±êÇ©¾ö¶¨£¬²»ÔÙ¼Ù¶¨¹Ì¶¨ PC¡£
+    for (const [label, pc] of Object.entries(program.labels)) {
+        const key = prefix + label.toUpperCase();
+        if (macros.has(key)) throw Error(program.rows[pc / 4].location + ' \u6807\u7b7e\u5b8f\u51b2\u7a81 ' + key);
+        macros.set(key, "32'h" + hex(pc));
+    }
+    const moduleName = single ? 'rom_' + single : 'program_rom';
+    outputs.set(single ? 'sim/' + moduleName + '.v' : 'rtl/program_rom.v', rom(moduleName, program.rows));
+    const listing = program.rows.map(row =>
+        [hex(row.pc), hex(row.word), row.location, row.text, row.test].join('\t')
+    ).join('\n') + '\n';
+    outputs.set(single ? 'program/test/' + single + '.lst' : 'program/program.lst', listing);
     const lines = [...macros.keys()].sort().map(key => '\x60define ' + key + ' ' + macros.get(key));
     outputs.set(labelFile, ['// Generated by scripts/generate_demo.cjs', ...lines, ''].join('\n'));
     return outputs;
 }
 
-// å…¨éƒ¨æ£€æŸ¥é€šè¿‡æ‰æ›¿æ¢æ–‡ä»¶ã€‚å†™å…¥å¤±è´¥æ—¶æ¢å¤æœ¬è½®å·²ç»æ›¿æ¢çš„æ–‡ä»¶ã€‚
+// È«²¿¼ì²éÍ¨¹ı²ÅÌæ»»ÎÄ¼ş¡£Ğ´ÈëÊ§°ÜÊ±»Ö¸´±¾ÂÖÒÑ¾­Ìæ»»µÄÎÄ¼ş¡£
 function publish(outputs) {
     const backups = new Map();
     const staged = new Map();
@@ -170,22 +170,25 @@ function publish(outputs) {
     }
 }
 
-const args = process.argv.slice(2);
-try {
-    if (args.length && (args.length !== 2 || args[0] !== '--test' || !tests.includes(args[1]))) {
-        throw Error('ç”¨æ³•: node scripts/generate_demo.cjs [--test a|b|perf_a|perf_b]');
-    }
-    // ä¸åŒæµ‹è¯•å…±ç”¨æ ‡ç­¾æ–‡ä»¶ï¼Œé¿å…å¹¶å‘è¦†ç›–å¦ä¸€ä»½æµ‹è¯•çš„å®ã€‚
-    const lock = path.join(root, 'sim/.generate_demo.lock');
-    fs.writeFileSync(lock, String(process.pid), { flag: 'wx' });
+module.exports = { assemble, rom };
+if (require.main === module) {
+    const args = process.argv.slice(2);
     try {
-        const outputs = build(args[1]);
-        publish(outputs);
-        console.log('ç”ŸæˆæˆåŠŸ\n' + [...outputs.keys()].join('\n'));
-    } finally {
-        fs.unlinkSync(lock);
+        if (args.length && (args.length !== 2 || args[0] !== '--test' || !tests.includes(args[1]))) {
+            throw Error('\u7528\u6cd5: node scripts/generate_demo.cjs [--test a|b|perf_a|perf_b]');
+        }
+        // ²»Í¬²âÊÔ¹²ÓÃ±êÇ©ÎÄ¼ş£¬±ÜÃâ²¢·¢¸²¸ÇÁíÒ»·İ²âÊÔµÄºê¡£
+        const lock = path.join(root, 'sim/.generate_demo.lock');
+        fs.writeFileSync(lock, String(process.pid), { flag: 'wx' });
+        try {
+            const outputs = build(args[1]);
+            publish(outputs);
+            console.log('\u751f\u6210\u6210\u529f\n' + [...outputs.keys()].join('\n'));
+        } finally {
+            fs.unlinkSync(lock);
+        }
+    } catch (error) {
+        console.error(error.message);
+        process.exitCode = 1;
     }
-} catch (error) {
-    console.error(error.message);
-    process.exitCode = 1;
 }

@@ -1,6 +1,7 @@
 `timescale 1ns / 1ps
+`include "cpu_defs.vh"
 
-// EGO1 æ¿çº§å…¥å£ã€‚æŒ‡ä»¤ ROMã€å•å‘¨æœŸæ ¸å¿ƒå’Œæ•°æ®å­˜å‚¨å™¨é€šè¿‡ä¸¤ç»„ç‹¬ç«‹æ€»çº¿è¿žæŽ¥ã€‚
+// EGO1 °å¼¶Èë¿Ú¡£Ö¸Áî ROM¡¢µ¥ÖÜÆÚºËÐÄºÍÊý¾Ý´æ´¢Æ÷Í¨¹ýÁ½×é¶ÀÁ¢×ÜÏßÁ¬½Ó¡£
 module ego1_top #(
     parameter FILTER_CYCLES = 250000,
     parameter TICK_CYCLES   = 50000000
@@ -18,7 +19,7 @@ module ego1_top #(
     wire cpu_clk;
     wire locked;
 
-    // æ¿è½½ 100 MHz ç»æ—¶é’Ÿ IP è½¬ä¸º 25 MHzï¼Œæ¯ä¸ª CPU å‘¨æœŸä¸º 40 nsã€‚
+    // °åÔØ 100 MHz ¾­Ê±ÖÓ IP ×ªÎª 25 MHz£¬Ã¿¸ö CPU ÖÜÆÚÎª 40 ns¡£
     clk_wiz_0 u_clock (
         .clk_in1 (clk),
         .reset   (1'b0),
@@ -29,7 +30,7 @@ module ego1_top #(
     (* ASYNC_REG = "TRUE" *)
     reg [1:0] reset_sync = 2'b11;
 
-    // æŒ‰ä¸‹å¤ä½é”®æˆ–æ—¶é’Ÿå¤±é”æ—¶è¯·æ±‚å¤ä½ï¼Œé‡Šæ”¾æ—¶ç»è¿‡ä¸¤çº§åŒæ­¥ã€‚
+    // °´ÏÂ¸´Î»¼ü»òÊ±ÖÓÊ§ËøÊ±ÇëÇó¸´Î»£¬ÊÍ·ÅÊ±¾­¹ýÁ½¼¶Í¬²½¡£
     wire reset_request = !reset_n || !locked;
 
     always @(posedge cpu_clk or posedge reset_request) begin
@@ -121,7 +122,7 @@ module ego1_top #(
         .enable    (enable),
         .imem_addr (pc),
         .imem_rdata(inst),
-        .imem_error((pc[1:0] != 0) || (pc > 1023)),
+        .imem_error((pc[1:0] != 0) || (pc > `IMEM_LAST)),
         .dmem_en   (en),
         .dmem_wstrb(strb),
         .dmem_addr (addr),
@@ -151,7 +152,7 @@ module ego1_top #(
         .status_out   (test_status)
     );
 
-    // LED7 è¡¨ç¤ºæ ¸å¿ƒæ•…éšœï¼ŒLED6 è¡¨ç¤ºè‡ªæµ‹å¤±è´¥ï¼ŒLED0 è¡¨ç¤ºè‡ªæµ‹é€šè¿‡ã€‚
+    // LED7 ±íÊ¾ºËÐÄ¹ÊÕÏ£¬LED6 ±íÊ¾×Ô²âÊ§°Ü£¬LED0 ±íÊ¾×Ô²âÍ¨¹ý¡£
     assign led = {
         fault,
         test_status[31],
