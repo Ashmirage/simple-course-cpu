@@ -1,55 +1,45 @@
-# 五级流水线 CPU 与 42 条指令汇编工具
+# EGO1 五级流水线 CPU
 
-在仓库根目录执行以下命令，依次检查编码器、生成 A 的个人测试与性能测试。
+面向 EGO1 的 32 位课程设计，使用 LoongArch 的 42 条指令子集。处理器顺序执行，支持寄存器前递、加载等待、分支纠错和多周期乘除法。板上程序先自检，再通过按键、拨码开关和数码管演示运算及 RAM 读写。
+
+**已验证版本** [7390b07](https://github.com/Ashmirage/simple-course-cpu/commit/7390b07) 保留上板时的源文件和工程。使用 `integration/pipeline` 分支获取整理后的工程。位流及 Vivado 缓存不入库。
+
+## 打开与验证
+
+1. 用 Vivado 2019.2 打开 [project/cpu_stage1.xpr](project/cpu_stage1.xpr)。目标器件为 `xc7a35tcsg324-1`，硬件顶层为 `ego1_top`。首次打开若提示缺少 IP 生成物，给 `clk_wiz_0` 执行 Generate Output Products。
+2. 确认仿真顶层为 `tb_cpu_42`，运行 Run Behavioral Simulation。工程预设 2 ms，测试会提前结束。控制台应先后出现两次 `CPU42 SELFTEST PASS: 42/42, checks=46` 和一次 `CPU42 DEMO PASS: arithmetic, slots, mode, reset`。第二轮自检用于验证复位。
+3. 运行综合和实现，检查时序与 DRC，再生成位流。GUI 工程的输出为 `project/cpu_stage1.runs/impl_1/ego1_top.bit`。通过 Hardware Manager 下载至 FPGA。
+4. 开机确认 D16、D15 亮，数码管显示 `0669 0007`。按 S4 进入存储模式，按[上板指南](docs/board_guide.md)验证两个槽位。
+
+## 设计与实验
+
+| 内容 | 从这里开始 |
+|---|---|
+| 五级数据通路、冒险和存储器映射 | [硬件架构](docs/architecture.md) |
+| 42 条指令分工、机器码和自检编号 | [指令集](docs/instruction_set.md) |
+| 回归测试、四个优化开关、实测性能与时序 | [验证记录](docs/verification.md) |
+| 早期设计及独立验收 | [历史文档](docs/history/) · [旧代码](legacy/) |
+
+## 修改程序与批处理
+
+仓库已包含 ROM 和清单，直接使用时无需重汇编。在仓库根目录运行以下命令。Node.js 需支持 GBK 解码。
 
 ```sh
 node scripts/test_encode.cjs
-node scripts/generate_demo.cjs --test a
+node scripts/generate_demo.cjs
 node scripts/generate_demo.cjs --test perf_a
+node scripts/generate_demo.cjs --test perf_b
 ```
 
-源文件位于 program/test/。在 Vivado 中选择 tb_a_encoder 作为仿真顶层，运行至结束，预期看到 A5 PASS。该测试使用 sim/rom_a.v 和 sim/rom_perf_a.v。B 准备好同名 .s 文件后，可使用 --test b 和 --test perf_b。
+第一条检查编码器。第二条将 `program/common`、`program/a`、`program/b` 拼接为正式 ROM，更新 [地址清单](program/program.lst) 与仿真标签。最后两条只更新相应性能镜像、清单和共享标签。修改汇编后请一并提交对应生成物。
 
-整机联调时，按分工文档准备齐 12 段汇编源文件，再执行 `node scripts/generate_demo.cjs`，生成 rtl/program_rom.v、program/program.lst 和 sim/program_labels.vh。容量为 1024 条。当前保留原上板程序，编码器支持 42 种指令，A 的个人仿真覆盖其中 21 种。
+在 Vivado 命令行中任选一项执行。先关闭同一工程的 GUI 会话。
 
-## 历史基线 双人共用：12 条单周期 CPU
+```sh
+vivado -mode batch -source scripts/check_sim.tcl
+vivado -mode batch -source scripts/build.tcl
+```
 
-Vivado 2019.2，EGO1，xc7a35tcsg324-1。A：add.w/sub.w/addi.w/and/or/xor；B：lu12i.w/ld.w/st.w/beq/bne/b。统一 decoder 和 cpu_core。
+前者使用现有工程运行整机仿真。后者在 `build/cpu_stage1/` 独立建工程、仿真并生成位流，已有目录时会停止。批处理后仍需核对控制台通过标记和时序报告。
 
-直接打开 project/cpu_stage1.xpr。硬件顶层 ego1_top，支持 12 条。如提示时钟 IP 需要生成，右键 clk_wiz_0 → Generate Output Products。
-
-仿真顶层 tb_cpu_twelve，运行 Behavioral Simulation，预期 `TWELVE INSTRUCTION TEST PASS: 2026, 7887, 8704`。顶层 tb_cpu_twelve_injected 可验证加法被故意换成减法时报告第 3 项失败。
-
-综合、实现，确认时序通过后生成 bitstream，下载 project/cpu_stage1.runs/impl_1/ego1_top.bit。板载 100 MHz，经 MMCM 转为 CPU 25 MHz。CPU 连续执行，启动自测很快完成；按键、拨码稳定滤波约 10 ms。
-
-程序构造真实整数 2026（年份）、7887（B 学号）、8704（A 学号），检查存取；对 2026、7887 加减、与或异或结果存储读回并校验，另验证 8704+2026=10730。包含条件分支两种结果、反向循环、无条件跳转。ROM 源码逐行附指令。
-
-- K3/LED0：全部程序检查通过。
-- H6/LED6：程序结果错误，LED1～5 显示失败编号的低到高五位。
-- K1/LED7：CPU 故障。
-- M1/LED1：学号轮播模式。
-- S6/P15：低有效复位，按住立即复位，松开稳定约 10 ms 后重新执行。S5/PROG 不用作输入。
-
-启动自测通过后进入内存操作模式：前四位显示槽位 0000～0255，后四位显示编辑值，初值 2026。按用户板上标号，SW0～7 全部作为槽位二进制选位，权重依次为 128、64、32、16、8、4、2、1，全部打开为 255。步骤为修改编辑值、按写入保存，切换槽位后按读取取回；切换拨码本身不自动读写内存。
-
-| 按键 | 内存模式功能 |
-|---|---|
-| S0/R11 | 读取所选槽位到编辑值 |
-| S1/R17 | 编辑值加 1，上限 9999 |
-| S2/R15 | 编辑值减 1，下限 0 |
-| S3/V1 | 编辑值写入所选槽位 |
-| S4/U4 | 切换内存操作与学号轮播 |
-
-学号模式前四位轮播 2026 → 7887 → 8704，每个约 2 秒，后四位关闭。切回后保留编辑值；轮播期间 S0～3 不操作内存。每次按键仅触发一次，长按不连发。同时按多个操作键时优先读取、加、减、写，建议一次只按一个。
-
-演示槽位地址为 0x10000000 + 槽位×4，槽位 255 地址为 0x100003FC，覆盖全部 1 KB RAM。原自测完成后，256 个槽位由 CPU 程序逐一清零；复位会重新初始化，不保留演示数据。加减、地址计算、ld.w/st.w、模式和轮播选择均由 CPU 程序完成。sevenseg_display 只做十进制转换与扫描。当前综合日志识别 base/ram_reg 为 256×32，使用 32 个 RAM256X1S，即分布式 RAM，不是独立 Block RAM。
-
-交互版已通过 tb_demo（全部 256 槽清零、0/128/255 独立存取、加减 1、上下限、两模式切换、复位）、tb_button_events（抖动、长按、松手后再按）、tb_display（十进制与扫描）、tb_cpu_twelve（原 12 条自测）、tb_ego1_demo（实际 MMCM 模型的整板输入输出仿真）。使用者已下载到实体板，确认内存读写与轮播显示正常。GUI 选择 tb_demo 顶层，Run All，预期 INTERACTIVE CPU TEST PASS。
-
-MMIO 状态 0x1FFF0008：0 运行，1 通过，0x80000000|编号 失败。LED 数据 0x1FFF0000。数据 RAM 0x10000000～0x100003FF，先写后读。
-
-新增应用外设（偏移基址 0x1FFF0000）：0x10 读八位槽位；0x18 读并清除五位按键事件，新事件优先于同时清除；0x1C 读两秒计时计数；0x20 读写后四位显示；0x28 读写模式指示。输入寄存器只读；0x14、0x24 保留，访问报错。前四位仍使用原 0x04 显示寄存器。基线仿真使用 sim/program_rom_v1.v。
-
-包含 2026、7887、8704 的共同工程已通过功能仿真，使用者重新生成下载文件后确认实板只有 K3 亮。此前 2026、7887 版本的 25 MHz 实现时序 WNS=16.226 ns，并验证过复位重跑；该数值不作为新增数据后的时序记录。尚未实现流水线、乘除法。
-
-rtl/ 硬件，sim/ 仿真，constraints/ 约束，ip/ 时钟配置，project/ GUI 入口。旧 A 练习保留，但当前 GUI 工程不再引用其顶层。不得重复添加同名公共模块。
+**编码约定**　Verilog、汇编、XDC、Tcl 及含中文的工具源码保持 GBK，纯 ASCII 文件兼容 GBK。Markdown 使用 UTF-8。不要对整个工程批量转码。

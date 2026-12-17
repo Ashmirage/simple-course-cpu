@@ -34,7 +34,7 @@ assert.throws(() => encode('pcaddu12i',['r1','0x100000'],0));
 assert.throws(() => encode('nop',[],0));
 
 // 独立反解旧版 12 条机器码，重新编码后必须逐字相同。
-const old = fs.readFileSync(path.join(root,'sim/program_rom_v1.v'),'ascii');
+const old = fs.readFileSync(path.join(root,'legacy/sim/program_rom_v1.v'),'ascii');
 const reg = n => 'r' + (n & 31);
 const signed = (n,b) => (n << (32-b)) >> (32-b);
 let count = 0;

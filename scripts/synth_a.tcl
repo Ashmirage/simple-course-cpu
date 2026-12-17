@@ -5,7 +5,7 @@ foreach cfg {0000 1000 0100} {
     set_property include_dirs [list $root] [current_fileset]
     read_verilog [glob $root/a/*.v]
     read_verilog [glob $root/b/*.v]
-    foreach src {cpu_core regfile pc_reg decoder alu32} {read_verilog $root/$src.v}
+    foreach src {cpu_core regfile pc_reg alu32} {read_verilog $root/$src.v}
     set f [string index $cfg 0]
     set d [string index $cfg 1]
     synth_design -top cpu_core -mode out_of_context -generic FWD_EN=$f -generic DIV_FAST=$d -generic PRED_BACK=0 -generic EARLY_JUMP=0
