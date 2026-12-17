@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 // Independent debounce per key; one pulse per press, release required to re-arm.
 
-// å„æŒ‰é”®ç‹¬ç«‹è®¡æ—¶ã€‚ç¨³å®šæŒ‰ä¸‹åªå‘ä¸€ä¸ªè„‰å†²ï¼Œç¨³å®šæ¾å¼€åæ‰èƒ½å†æ¬¡è§¦å‘ã€‚
+// ¸÷°´¼ü¶ÀÁ¢¼ÆÊ±¡£ÎÈ¶¨°´ÏÂÖ»·¢Ò»¸öÂö³å£¬ÎÈ¶¨ËÉ¿ªºó²ÅÄÜÔÙ´Î´¥·¢¡£
 module button_events #(
     parameter STABLE_CYCLES = 250000
 ) (

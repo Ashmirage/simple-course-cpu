@@ -2,7 +2,7 @@
 
 `include "cpu_defs.vh"
 
-// æ•°æ® RAM å’Œå†…å­˜æ˜ å°„å¤–è®¾ã€‚CPU ä½¿ç”¨å­—èŠ‚åœ°å€ï¼Œæ¯ä¸ª RAM æ§½ä¿å­˜ä¸€ä¸ª 32 ä½å­—ã€‚
+// Êı¾İ RAM ºÍÄÚ´æÓ³ÉäÍâÉè¡£CPU Ê¹ÓÃ×Ö½ÚµØÖ·£¬Ã¿¸ö RAM ²Û±£´æÒ»¸ö 32 Î»×Ö¡£
 module data_mem (
     input wire clk,
     input wire reset,
@@ -36,7 +36,7 @@ module data_mem (
 
     assign error = en && (!is_mapped || !aligned || !valid_wstrb);
 
-    // å‡å»åŸºåœ°å€åå»æ‰æœ€ä½ä¸¤ä½ã€‚ä¾‹å¦‚å­—èŠ‚åç§» 8 å¯¹åº” ram[2]ã€‚
+    // ¼õÈ¥»ùµØÖ·ºóÈ¥µô×îµÍÁ½Î»¡£ÀıÈç×Ö½ÚÆ«ÒÆ 8 ¶ÔÓ¦ ram[2]¡£
     wire [31:0] ram_offset = addr - `DMEM_BASE;
     wire [ 7:0] ram_index = ram_offset[9:2];
 

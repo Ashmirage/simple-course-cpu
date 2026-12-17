@@ -1,6 +1,6 @@
 `timescale 1ns / 1ps
 
-// å¯„å­˜å™¨å †, ä¿å­˜å’Œè¯»å–å¯„å­˜å™¨æ•°æ®
+// ¼Ä´æÆ÷¶Ñ, ±£´æºÍ¶ÁÈ¡¼Ä´æÆ÷Êı¾İ
 
 module regfile (
     input wire clk,
@@ -22,7 +22,7 @@ module regfile (
 
     // Synchronous reset and write.
 
-    // å¤ä½æ—¶å¹¶è¡Œæ¸…é›¶ã€‚æ­£å¸¸å†™å…¥æ—¶å±è”½ r0ï¼Œä½¿å®ƒå§‹ç»ˆä¸ºé›¶ã€‚
+    // ¸´Î»Ê±²¢ĞĞÇåÁã¡£Õı³£Ğ´ÈëÊ±ÆÁ±Î r0£¬Ê¹ËüÊ¼ÖÕÎªÁã¡£
     always @(posedge clk) begin
         if (reset) begin
             for (i = 0; i < 32; i = i + 1) begin
@@ -35,7 +35,7 @@ module regfile (
 
     // Two combinational read ports; register zero always reads as zero.
 
-    // ä¸¤ä¸ªè¯»å£ç‹¬ç«‹é€‰æ‹©æ•°æ®ï¼Œè¯»åœ°å€æ”¹å˜åæ— éœ€ç­‰å¾…ä¸‹ä¸€ä¸ªä¸Šå‡æ²¿ã€‚
+    // Á½¸ö¶Á¿Ú¶ÀÁ¢Ñ¡ÔñÊı¾İ£¬¶ÁµØÖ·¸Ä±äºóÎŞĞèµÈ´ıÏÂÒ»¸öÉÏÉıÑØ¡£
     assign rdata1 = (raddr1 == 5'd0) ? 32'd0 : regs[raddr1];
 
     assign rdata2 = (raddr2 == 5'd0) ? 32'd0 : regs[raddr2];

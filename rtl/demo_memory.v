@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 // Existing RAM/MMIO plus input events, timer and two decimal display registers.
 
-// æŒ‰åœ°å€åˆ†æµã€‚åŸºç¡€ RAM å’ŒçŠ¶æ€å¯„å­˜å™¨äº¤ç»™ baseï¼Œæ‰©å±•å¤–è®¾åœ¨æœ¬æ¨¡å—å¤„ç†ã€‚
+// °´µØÖ··ÖÁ÷¡£»ù´¡ RAM ºÍ×´Ì¬¼Ä´æÆ÷½»¸ø base£¬À©Õ¹ÍâÉèÔÚ±¾Ä£¿é´¦Àí¡£
 module demo_memory #(
     parameter TICK_CYCLES = 50000000
 ) (
@@ -45,7 +45,7 @@ module demo_memory #(
     reg [25:0] timer_count;
     reg [31:0] ticks;
 
-    // ä»…åœ¨åˆæ³•è¯»å–æŒ‰é”®åœ°å€æ—¶æ¸…é™¤æ—§äº‹ä»¶ï¼ŒåŒæ‹åˆ°è¾¾çš„æ–°äº‹ä»¶ç»§ç»­ä¿ç•™ã€‚
+    // ½öÔÚºÏ·¨¶ÁÈ¡°´¼üµØÖ·Ê±Çå³ı¾ÉÊÂ¼ş£¬Í¬ÅÄµ½´ïµÄĞÂÊÂ¼ş¼ÌĞø±£Áô¡£
     wire consume = en && extra && !error && wstrb == 0 && addr == 32'h1fff0018;
 
     always @(posedge clk) begin

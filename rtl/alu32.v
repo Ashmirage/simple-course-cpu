@@ -1,6 +1,6 @@
 `timescale 1ns / 1ps
 `include "cpu_defs.vh"
-// ç®—æœ¯é€»è¾‘å•å…ƒ
+// ËãÊõÂß¼­µ¥Ôª
 
 module alu32 (
     input  wire [31:0] a,
@@ -9,7 +9,7 @@ module alu32 (
     output reg  [31:0] result
 );
 
-    // op æ¥è‡ªè¯‘ç å™¨ã€‚PASS_B ç›´æ¥ä¼ é€’ç¬¬äºŒä¸ªæ“ä½œæ•°ï¼Œä¾› lu12i.w ä½¿ç”¨ã€‚
+    // op À´×ÔÒëÂëÆ÷¡£PASS_B Ö±½Ó´«µİµÚ¶ş¸ö²Ù×÷Êı£¬¹© lu12i.w Ê¹ÓÃ¡£
     always @(*) begin
         case (op)
             `ALU_ADD:    result = a + b;

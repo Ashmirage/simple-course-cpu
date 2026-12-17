@@ -1,6 +1,6 @@
 `timescale 1ns / 1ps
 
-// æ£€æŸ¥æ—©æœŸç‹¬ç«‹ç®—æœ¯æ¿çº§è‡ªæµ‹ã€‚
+// ¼ì²éÔçÆÚ¶ÀÁ¢ËãÊõ°å¼¶×Ô²â¡£
 module tb_ego1_a_top;
     reg clk = 0;
     reg btn_reset = 0;

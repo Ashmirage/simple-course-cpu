@@ -1,4 +1,4 @@
-// 程序计数器, 保存当前执行的指令地址
+// ���������, ���浱ǰִ�е�ָ���ַ
 `timescale 1ns / 1ps
 `include "cpu_defs.vh"
 
@@ -10,7 +10,7 @@ module pc_reg (
     output reg  [31:0] pc
 );
 
-    // 同步复位优先。使能为低时，寄存器保留原地址。
+    // ͬ����λ���ȡ�ʹ��Ϊ��ʱ���Ĵ�������ԭ��ַ��
     always @(posedge clk) begin
         if (reset) pc <= `RESET_PC;
         else if (enable) pc <= next_pc;

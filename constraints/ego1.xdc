@@ -1,13 +1,13 @@
-# 100 MHz æ—¶é’Ÿ
+# 100 MHz Ê±ÖÓ
 set_property PACKAGE_PIN P17 [get_ports clk]
 set_property IOSTANDARD LVCMOS33 [get_ports clk]
 create_clock -name sys_clk -period 10.000 [get_ports clk]
 
-# å¤ä½æŒ‰é”®
+# ¸´Î»°´¼ü
 set_property PACKAGE_PIN P15 [get_ports reset_n]
 set_property IOSTANDARD LVCMOS33 [get_ports reset_n]
 
-# LED0ï½LED7
+# LED0¡«LED7
 set_property IOSTANDARD LVCMOS33 [get_ports {led[*]}]
 set_property PACKAGE_PIN K3 [get_ports {led[0]}]
 set_property PACKAGE_PIN M1 [get_ports {led[1]}]

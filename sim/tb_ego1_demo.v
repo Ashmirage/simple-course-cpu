@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 // Uses the real Clocking Wizard simulation model; filter duration shortened only for simulation.
 
-// ä»æ¿çº§å¼•è„šæ–½åŠ æ¿€åŠ±ï¼Œç»è¿‡æ—¶é’Ÿæ¨¡å—å’Œè¾“å…¥æ»¤æ³¢åæ£€æŸ¥æ˜¾ç¤ºä¸çŠ¶æ€ã€‚
+// ´Ó°å¼¶Òı½ÅÊ©¼Ó¼¤Àø£¬¾­¹ıÊ±ÖÓÄ£¿éºÍÊäÈëÂË²¨ºó¼ì²éÏÔÊ¾Óë×´Ì¬¡£
 module tb_ego1_demo;
     reg clk = 0;
 

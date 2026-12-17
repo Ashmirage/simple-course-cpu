@@ -1,6 +1,6 @@
 `timescale 1ns / 1ps
 
-// æ—©æœŸç®—æœ¯æ‰§è¡Œé€šè·¯ï¼Œè”åˆå·¥ç¨‹ä¸­çš„å¯¹åº”æ¥çº¿è§ cpu_coreã€‚
+// ÔçÆÚËãÊõÖ´ĞĞÍ¨Â·£¬ÁªºÏ¹¤³ÌÖĞµÄ¶ÔÓ¦½ÓÏß¼û cpu_core¡£
 module execute_add (
     input wire        clk,
     input wire        reset,

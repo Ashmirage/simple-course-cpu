@@ -1,6 +1,6 @@
 `timescale 1ns / 1ps
 
-// æ—©æœŸç®—æœ¯ç»ƒä¹ ç¨‹åºï¼Œè”åˆå·¥ç¨‹ä½¿ç”¨ program_romã€‚
+// ÔçÆÚËãÊõÁ·Ï°³ÌĞò£¬ÁªºÏ¹¤³ÌÊ¹ÓÃ program_rom¡£
 module program_rom_demo (
     input  wire [31:0] addr,
     output reg  [31:0] inst

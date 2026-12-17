@@ -1,6 +1,6 @@
 `timescale 1ns / 1ps
 
-// æ—©æœŸç®—æœ¯ç»ƒä¹ æ ¸å¿ƒï¼Œå½“å‰æ•´æœºå…¥å£è§ ego1_topã€‚
+// ÔçÆÚËãÊõÁ·Ï°ºËĞÄ£¬µ±Ç°Õû»úÈë¿Ú¼û ego1_top¡£
 module cpu_arith_demo (
     input wire clk,
     input wire reset,

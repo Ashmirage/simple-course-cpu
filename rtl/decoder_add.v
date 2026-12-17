@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 `include "cpu_defs.vh"
 
-// æ—©æœŸç®—æœ¯è¯‘ç ç»ƒä¹ ï¼Œè”åˆå·¥ç¨‹ä½¿ç”¨ decoderã€‚
+// ÔçÆÚËãÊõÒëÂëÁ·Ï°£¬ÁªºÏ¹¤³ÌÊ¹ÓÃ decoder¡£
 module decoder_add (
     input wire [31:0] inst,
 

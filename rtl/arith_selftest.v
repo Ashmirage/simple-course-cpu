@@ -1,6 +1,6 @@
 `timescale 1ns / 1ps
 
-// æ—©æœŸç®—æœ¯è‡ªæµ‹ï¼ŒæŒ‰ç¨‹åºæ‰§è¡Œé¡ºåºæ ¸å¯¹è¿ç®—ç»“æœã€‚
+// ÔçÆÚËãÊõ×Ô²â£¬°´³ÌĞòÖ´ĞĞË³ĞòºË¶ÔÔËËã½á¹û¡£
 module arith_selftest (
     input  wire       clk,
     input  wire       reset,
