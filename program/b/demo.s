@@ -12,6 +12,7 @@ demo_clear:
     ld.w r0,r20,24
 demo_math:
     bl a_show
+demo_display:
     st.w r4,r20,4
     st.w r5,r20,32
     addi.w r12,r0,1
@@ -19,7 +20,15 @@ demo_math:
 demo_poll:
     ld.w r13,r20,24
     andi r14,r13,16
+    # S4优先切换模式。运算模式按S0采样拨码，零输入保留上次结果。
+    bnez r14,demo_enter_store
+    andi r14,r13,1
     beqz r14,demo_poll
+    ld.w r6,r20,16
+    beqz r6,demo_poll
+    bl a_show_dynamic
+    b demo_display
+demo_enter_store:
 
     # S4 切入存储模式，左侧槽号，右侧编辑值
     st.w r0,r20,40

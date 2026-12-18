@@ -6,7 +6,8 @@ module a_muldiv #(parameter integer DIV_FAST = 1) (
     input  wire clk, reset, enable, cancel, start, accept,
     input  wire [31:0] inst, src1, src2,
     output reg busy, done,
-    output reg [31:0] result
+    output reg [31:0] result,
+    output reg last_div_fast
 );
     reg [63:0] acc, shifted;
     reg [31:0] multiplier;
@@ -39,6 +40,14 @@ module a_muldiv #(parameter integer DIV_FAST = 1) (
 
     // 2^k 的幅值仅第 k 位为 1。五个掩码并行提取 k 的各个二进制位。
     // 例如 8 的第 3 位为 1，命中最低两组掩码，得到 00011。
+    // 仅在实际接收有符号除法请求时记录路径，取余和空闲期间保持。
+    always @(posedge clk) begin
+        if (reset || cancel)
+            last_div_fast <= 1'b0;
+        else if (enable && start && !busy && !done && inst[31:15] == `OP_DIV_W)
+            last_div_fast <= fast_hit;
+    end
+
     wire [4:0] shift_k;
     assign shift_k[0] = |(abs_b & 32'haaaa_aaaa);
     assign shift_k[1] = |(abs_b & 32'hcccc_cccc);

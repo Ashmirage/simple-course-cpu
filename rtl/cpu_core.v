@@ -29,7 +29,8 @@ module cpu_core #(
     output wire [31:0] debug_pc, debug_inst,
     output wire        debug_wen,
     output wire [ 4:0] debug_wnum,
-    output wire [31:0] debug_wdata
+    output wire [31:0] debug_wdata,
+    output wire last_div_fast
 );
 
     // 每条指令的 PC、机器码和有效位随数据同行。valid=0 表示气泡。
@@ -139,7 +140,8 @@ module cpu_core #(
     a_muldiv #(.DIV_FAST(DIV_FAST)) u_muldiv (
         .clk(clk), .reset(reset), .enable(run), .cancel(mem_fault || fault),
         .start(md_start && !ex_is_b), .accept(md_accept && !ex_is_b), .inst(ex_inst),
-        .src1(src1), .src2(src2), .busy(a_busy), .done(a_done), .result(a_md_result)
+        .src1(src1), .src2(src2), .busy(a_busy), .done(a_done), .result(a_md_result),
+        .last_div_fast(last_div_fast)
     );
     b_muldiv u_b_muldiv (
         .clk(clk), .reset(reset), .enable(run), .cancel(mem_fault || fault),

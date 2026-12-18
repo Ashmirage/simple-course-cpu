@@ -13,9 +13,10 @@ module tb_cpu_42;
     wire [4:0] dst;
     wire [3:0] strb;
     wire en,err,fault,mode,commit,wen;
+    wire last_div_fast;
     wire [15:0] leds;
     program_rom rom(.pc(pc),.inst(inst));
-    cpu_core dut(.clk(clk),.reset(reset),.enable(1'b1),.fault(fault),
+    cpu_core dut(.last_div_fast(last_div_fast),.clk(clk),.reset(reset),.enable(1'b1),.fault(fault),
         .imem_addr(pc),.imem_rdata(inst),.imem_error(pc[1:0]!=0 || pc>`IMEM_LAST),
         .dmem_en(en),.dmem_wstrb(strb),.dmem_addr(addr),.dmem_wdata(wd),
         .dmem_rdata(rd),.dmem_error(err),.debug_commit(commit),.debug_pc(cpc),
@@ -118,6 +119,18 @@ module tb_cpu_42;
     endtask
     initial begin
         boot;
+        // 检查默认除数、快速路径、零输入保持、普通路径和模式隔离。
+        if(last_div_fast!==0) $fatal(1,"default path");
+        sw=16; press(1); screen(1,544,0);
+        if(last_div_fast!==1) $fatal(1,"fast path");
+        sw=0; press(1);
+        if(left!==544 || right!==0 || last_div_fast!==1) $fatal(1,"zero input");
+        sw=255; press(1); screen(1,34,34);
+        if(last_div_fast!==0) $fatal(1,"normal path");
+        sw=1; press(1); screen(1,8704,0);
+        if(last_div_fast!==1) $fatal(1,"divide by one");
+        $display("DYNAMIC DIV PASS: 13,16,0,255,1");
+        sw=128;
         press(16); screen(0,128,7887);
         press(8); sw=255; screen(0,255,7887);
         press(2); screen(0,255,7888); press(8);

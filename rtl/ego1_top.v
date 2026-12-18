@@ -93,6 +93,7 @@ module ego1_top #(
     wire [31:0] display_value;
     wire [31:0] right_value;
     wire demo_mode;
+    wire last_div_fast;
 
     wire visible = !fault && (test_status == 1 || test_status[31]);
     sevenseg_display display_driver (
@@ -131,6 +132,7 @@ module ego1_top #(
         .dmem_wdata(wd),
         .dmem_rdata(rd),
         .dmem_error(err),
+        .last_div_fast(last_div_fast),
         .fault     (fault)
     );
 
@@ -155,7 +157,8 @@ module ego1_top #(
     );
 
     // LED7 表示核心故障，LED6 表示自测失败，LED0 表示自测通过。
+    // 自检通过且处于运算模式时，LED2显示最近一次除法是否命中快速路径。
     assign led = fault ? 8'h80 :
                  test_status[31] ? {2'b01,test_status[5:0]} :
-                 test_status == 1 ? {6'b0,demo_mode,1'b1} : 8'b0;
+                 test_status == 1 ? {5'b0,demo_mode && last_div_fast,demo_mode,1'b1} : 8'b0;
 endmodule
